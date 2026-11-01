@@ -233,6 +233,8 @@ private:
 
 	void ActivateFragmentsAndSpawnBeasts();
 
+	void RefreshRestoredPieceVisibility();
+
 	UFUNCTION()
 	void HandleBaseEmissionUpdate(float Alpha);
 

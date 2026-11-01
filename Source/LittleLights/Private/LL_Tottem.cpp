@@ -540,6 +540,24 @@ void ALL_Tottem::RestoreDiscoveredState()
 	{
 		LLPlayerController->ShowTotemPiecesHUD(true);
 	}
+
+	RestoreVisibilityTimerHandle = GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &ALL_Tottem::RefreshRestoredPieceVisibility));
+}
+
+void ALL_Tottem::RefreshRestoredPieceVisibility()
+{
+	for (const FTottemPieceState& State : TotemPieces)
+	{
+		if (!State.Delivered)
+		{
+			continue;
+		}
+
+		if (UStaticMeshComponent* Piece = GetTotemPieceComponent(State.PieceType))
+		{
+			Piece->SetVisibility(true, true);
+		}
+	}
 }
 
 bool ALL_Tottem::InvokeActorBoolFunction(AActor* Target, FName FunctionName, bool Value)
