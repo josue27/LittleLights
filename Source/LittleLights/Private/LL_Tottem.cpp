@@ -22,6 +22,10 @@
 #include "Camera/CameraShakeBase.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/UnrealType.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/LightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Materials/MaterialInstanceDynamic.h"
 // Sets default values
 ALL_Tottem::ALL_Tottem()
 {
@@ -126,6 +130,25 @@ void ALL_Tottem::BeginPlay()
 			TootemPiece.TotemPiecePlaced->SetActorHiddenInGame(true);
 			TootemPiece.TotemPiecePlaced->SetActorEnableCollision(false);
 		}
+	}
+
+	BindTimelines();
+	ConfigureTimelines();
+	HideTotemPieces();
+
+	if (DecalDiscover)
+	{
+		DecalDiscover->SetVisibility(false, false);
+	}
+
+	if (DirectionalLight && DirectionalLight->GetLightComponent())
+	{
+		DirectionalLight->GetLightComponent()->SetIntensity(0.0f);
+	}
+
+	if (TottemBaseMAT)
+	{
+		TottemBaseMAT->SetScalarParameterValue(TEXT("EmissionIntensity"), 0.0f);
 	}
 }
 
@@ -453,5 +476,170 @@ void ALL_Tottem::ShowTotemPiecePaths()
 		}
 
 		InvokeActorBoolFunction(Paths[Index], FName(TEXT("ShowPath")), true);
+	}
+}
+
+UStaticMeshComponent* ALL_Tottem::GetTotemPieceComponent(TottemPieceType Type) const
+{
+	switch (Type)
+	{
+	case TottemPieceType::PieceA:
+		return TotemPieceA_A;
+	case TottemPieceType::PieceB:
+		return TotemPieceA_B;
+	case TottemPieceType::PieceC:
+		return TotemPieceA_C;
+	case TottemPieceType::PieceD:
+		return TotemPieceA_D;
+	case TottemPieceType::PieceE:
+		return TotemPieceA_E;
+	default:
+		return nullptr;
+	}
+}
+
+void ALL_Tottem::HideTotemPieces()
+{
+	for (const FTottemPieceState& State : TotemPieces)
+	{
+		if (State.Delivered)
+		{
+			continue;
+		}
+
+		if (UStaticMeshComponent* Piece = GetTotemPieceComponent(State.PieceType))
+		{
+			Piece->SetVisibility(false, true);
+		}
+	}
+}
+
+void ALL_Tottem::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	if (TotemBase && TotemBase->GetMaterial(0))
+	{
+		TottemBaseMAT = UMaterialInstanceDynamic::Create(TotemBase->GetMaterial(0), this);
+		TotemBase->SetMaterial(0, TottemBaseMAT);
+	}
+}
+
+void ALL_Tottem::BindTimelines()
+{
+	if (BaseEmissionCurve && DeltaIntenistyBase)
+	{
+		FOnTimelineFloat UpdateDelegate;
+		UpdateDelegate.BindUFunction(this, FName(TEXT("HandleBaseEmissionUpdate")));
+		DeltaIntenistyBase->AddInterpFloat(BaseEmissionCurve, UpdateDelegate);
+
+		FOnTimelineEvent FinishedDelegate;
+		FinishedDelegate.BindUFunction(this, FName(TEXT("HandleBaseEmissionFinished")));
+		DeltaIntenistyBase->SetTimelineFinishedFunc(FinishedDelegate);
+
+		bBaseEmissionTimelineBound = true;
+	}
+}
+
+void ALL_Tottem::ConfigureTimelines()
+{
+	if (PieceMovement)
+	{
+		PieceMovement->SetTimelineLengthMode(ETimelineLengthMode::TL_TimelineLength);
+		PieceMovement->SetLooping(false);
+		PieceMovement->SetPlayRate(1.0f);
+		PieceMovement->SetTimelineLength(2.0f);
+	}
+
+	if (ScaleDecalDelta)
+	{
+		ScaleDecalDelta->SetTimelineLengthMode(ETimelineLengthMode::TL_TimelineLength);
+		ScaleDecalDelta->SetLooping(false);
+		ScaleDecalDelta->SetPlayRate(1.0f);
+		ScaleDecalDelta->SetTimelineLength(3.0f);
+	}
+
+	if (IntensityDirectionLight)
+	{
+		IntensityDirectionLight->SetTimelineLengthMode(ETimelineLengthMode::TL_TimelineLength);
+		IntensityDirectionLight->SetLooping(false);
+		IntensityDirectionLight->SetPlayRate(1.0f);
+		IntensityDirectionLight->SetTimelineLength(5.0f);
+	}
+
+	if (DeltaIntenistyBase)
+	{
+		DeltaIntenistyBase->SetTimelineLengthMode(ETimelineLengthMode::TL_TimelineLength);
+		DeltaIntenistyBase->SetLooping(false);
+		DeltaIntenistyBase->SetPlayRate(1.0f);
+		DeltaIntenistyBase->SetTimelineLength(2.0f);
+	}
+}
+
+void ALL_Tottem::HandleBaseEmissionUpdate(float Alpha)
+{
+	if (TottemBaseMAT)
+	{
+		TottemBaseMAT->SetScalarParameterValue(TEXT("EmissionIntensity"), FMath::Lerp(0.0f, 3.0f, Alpha));
+	}
+}
+
+void ALL_Tottem::TotemDiscoveredEvent()
+{
+	if (TottemBaseMAT && bBaseEmissionTimelineBound && DeltaIntenistyBase)
+	{
+		DeltaIntenistyBase->Play();
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::TotemDiscoveredEvent: base emission timeline unavailable on %s; continuing discovery without it"), *GetName());
+		HandleBaseEmissionFinished();
+	}
+}
+
+void ALL_Tottem::HandleBaseEmissionFinished()
+{
+	if (DiscoverTotemWidgetClass)
+	{
+		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+		if (PC)
+		{
+			DiscoverTotemWidget = CreateWidget<UUserWidget>(PC, DiscoverTotemWidgetClass);
+			if (DiscoverTotemWidget)
+			{
+				DiscoverTotemWidget->AddToViewport();
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::HandleBaseEmissionFinished: could not create %s"), *DiscoverTotemWidgetClass->GetName());
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::HandleBaseEmissionFinished: no player controller on %s"), *GetName());
+		}
+	}
+
+	ShowTotemPiecePaths();
+
+	GetWorldTimerManager().SetTimer(ShowPiecesTimerHandle, this, &ALL_Tottem::ActivateFragmentsAndSpawnBeasts, DelayShowPieces, false);
+}
+
+void ALL_Tottem::ActivateFragmentsAndSpawnBeasts()
+{
+	for (const FTottemPieceState& State : TotemPieces)
+	{
+		if (State.Delivered || !State.TotemPice)
+		{
+			continue;
+		}
+
+		if (InvokeActorBoolFunction(State.TotemPice, FName(TEXT("Activate")), true))
+		{
+			if (ALL_GameModeBase* GM = Cast<ALL_GameModeBase>(UGameplayStatics::GetGameMode(GetWorld())))
+			{
+				GM->SpawnBeast();
+			}
+		}
 	}
 }

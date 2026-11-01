@@ -164,7 +164,7 @@ public:
 
 	virtual void BeaconCompleted_Implementation() override;
 
-	UFUNCTION(BlueprintCallable,BlueprintImplementableEvent)
+	UFUNCTION(BlueprintCallable)
 	void TotemDiscoveredEvent();
 
 	UFUNCTION(CallInEditor)
@@ -190,6 +190,8 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	virtual void OnConstruction(const FTransform& Transform) override;
+
 	UFUNCTION(BlueprintCallable,BlueprintNativeEvent)
 	void AddTotemPiece(APlayerCharacter* InstigatorPlayer);
 
@@ -214,6 +216,22 @@ private:
 	static bool InvokeActorBoolFunction(AActor* Target, FName FunctionName, bool Value);
 
 	TArray<AActor*> GetTotemPiecePathsFromBlueprint() const;
+
+	UStaticMeshComponent* GetTotemPieceComponent(TottemPieceType Type) const;
+
+	void HideTotemPieces();
+
+	void ConfigureTimelines();
+
+	void BindTimelines();
+
+	void ActivateFragmentsAndSpawnBeasts();
+
+	UFUNCTION()
+	void HandleBaseEmissionUpdate(float Alpha);
+
+	UFUNCTION()
+	void HandleBaseEmissionFinished();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> PieceMoveQueue;
