@@ -176,6 +176,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void ShowTotemPiecePaths();
 
+	UFUNCTION(BlueprintCallable)
+	void SpawnDecal();
+
 	
 
 protected:
@@ -241,6 +244,14 @@ private:
 
 	UFUNCTION()
 	void HandlePieceMovementFinished();
+
+	void FinishBeaconDelay();
+
+	UFUNCTION()
+	void HandleScaleDecalUpdate(float Delta);
+
+	UFUNCTION()
+	void HandleLightIntensityUpdate(float Alpha);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> PieceMoveQueue;

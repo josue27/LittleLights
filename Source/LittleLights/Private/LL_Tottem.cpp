@@ -26,6 +26,7 @@
 #include "Components/LightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/DecalActor.h"
 // Sets default values
 ALL_Tottem::ALL_Tottem()
 {
@@ -433,10 +434,81 @@ void ALL_Tottem::TotemCompletion()
 
 void ALL_Tottem::BeaconCompleted_Implementation()
 {
+	if (bBeaconCompletedHandled)
+	{
+		return;
+	}
+	bBeaconCompletedHandled = true;
+
 	LogOnScreen(GetWorld(),"Beacon completed");
 	if(ULLGameManager* GameManager = GetGameInstance()->GetSubsystem<ULLGameManager>())
 	{
 		GameManager->LevelCompleted(InLevel);
+	}
+
+	if (LevelCompletedSound)
+	{
+		UGameplayStatics::PlaySound2D(this, LevelCompletedSound);
+	}
+
+	GetWorldTimerManager().SetTimer(BeaconDelayTimerHandle, this, &ALL_Tottem::FinishBeaconDelay, 0.8f, false);
+}
+
+void ALL_Tottem::FinishBeaconDelay()
+{
+	if (ALL_GameModeBase* GM = Cast<ALL_GameModeBase>(UGameplayStatics::GetGameMode(GetWorld())))
+	{
+		GM->LevelCompleted();
+	}
+
+	if (DecalDiscover)
+	{
+		DecalDiscover->SetVisibility(true, false);
+	}
+
+	if (ScaleDecalDelta)
+	{
+		ScaleDecalDelta->PlayFromStart();
+	}
+
+	if (LevelCompletedCameraShake)
+	{
+		UGameplayStatics::PlayWorldCameraShake(this, LevelCompletedCameraShake, GetActorLocation(), 0.0f, 1000.0f, 1.0f, false);
+	}
+
+	if (IntensityDirectionLight && DirectionalLight)
+	{
+		IntensityDirectionLight->Play();
+	}
+}
+
+void ALL_Tottem::HandleScaleDecalUpdate(float Delta)
+{
+	if (DecalDiscover)
+	{
+		DecalDiscover->SetWorldScale3D(FMath::Lerp(FVector(1.0f), FVector(50.0f), Delta));
+	}
+}
+
+void ALL_Tottem::HandleLightIntensityUpdate(float Alpha)
+{
+	if (DirectionalLight && DirectionalLight->GetLightComponent())
+	{
+		DirectionalLight->GetLightComponent()->SetIntensity(FMath::Lerp(0.0f, 20.0f, Alpha));
+	}
+}
+
+void ALL_Tottem::SpawnDecal()
+{
+	if (EndDecalEffect)
+	{
+		return;
+	}
+
+	EndDecalEffect = GetWorld()->SpawnActor<ADecalActor>(ADecalActor::StaticClass(), GetActorTransform());
+	if (EndDecalEffect && EndDecalEffect->GetDecal())
+	{
+		EndDecalEffect->GetDecal()->SetDecalMaterial(nullptr);
 	}
 }
 
@@ -616,6 +688,20 @@ void ALL_Tottem::BindTimelines()
 		FOnTimelineEvent FinishedDelegate;
 		FinishedDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementFinished")));
 		PieceMovement->SetTimelineFinishedFunc(FinishedDelegate);
+	}
+
+	if (ScaleDecalCurve && ScaleDecalDelta)
+	{
+		FOnTimelineFloat UpdateDelegate;
+		UpdateDelegate.BindUFunction(this, FName(TEXT("HandleScaleDecalUpdate")));
+		ScaleDecalDelta->AddInterpFloat(ScaleDecalCurve, UpdateDelegate);
+	}
+
+	if (LightIntensityCurve && IntensityDirectionLight)
+	{
+		FOnTimelineFloat UpdateDelegate;
+		UpdateDelegate.BindUFunction(this, FName(TEXT("HandleLightIntensityUpdate")));
+		IntensityDirectionLight->AddInterpFloat(LightIntensityCurve, UpdateDelegate);
 	}
 
 	if (BaseEmissionCurve && DeltaIntenistyBase)
