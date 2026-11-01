@@ -198,8 +198,11 @@ protected:
 	UFUNCTION(BlueprintCallable)
 	void TotemCompletion();
 
-	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	UFUNCTION(BlueprintCallable)
 	void MovePieceAnim(const TMap<TottemPieceType, FVector>& PiecesToMoveInfo);
+
+	UFUNCTION(BlueprintCallable)
+	void StartMovingPiecesAnim();
 
 	UFUNCTION(BlueprintCallable)
 	void MovePieceAnimEnded();
@@ -232,6 +235,12 @@ private:
 
 	UFUNCTION()
 	void HandleBaseEmissionFinished();
+
+	UFUNCTION()
+	void HandlePieceMovementUpdate(float Alpha);
+
+	UFUNCTION()
+	void HandlePieceMovementFinished();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> PieceMoveQueue;

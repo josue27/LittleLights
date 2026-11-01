@@ -280,24 +280,104 @@ void ALL_Tottem::AddTotemPiece_Implementation(APlayerCharacter* InstigatorPlayer
 
 }
 
-//Called in blueprint for the moment
+void ALL_Tottem::MovePieceAnim(const TMap<TottemPieceType, FVector>& PiecesToMoveInfo)
+{
+	const bool bQueueActive = MoveQueueIndex < PieceMoveQueue.Num();
+	if (!bQueueActive)
+	{
+		PieceMoveQueue.Empty();
+		PieceTargetLocations.Empty();
+		MoveQueueIndex = 0;
+	}
+
+	int32 PiecesAdded = 0;
+	const TottemPieceType OrderedTypes[] = {
+		TottemPieceType::PieceA,
+		TottemPieceType::PieceB,
+		TottemPieceType::PieceC,
+		TottemPieceType::PieceD,
+		TottemPieceType::PieceE
+	};
+
+	for (TottemPieceType Type : OrderedTypes)
+	{
+		if (!PiecesToMoveInfo.Contains(Type))
+		{
+			continue;
+		}
+
+		if (UStaticMeshComponent* Piece = GetTotemPieceComponent(Type))
+		{
+			PieceMoveQueue.Add(Piece);
+			PieceTargetLocations.Add(Piece->GetComponentLocation());
+			++PiecesAdded;
+		}
+	}
+
+	if (PiecesAdded == 0)
+	{
+		if (!bQueueActive)
+		{
+			TotemCompletion();
+		}
+		return;
+	}
+
+	if (PieceMovement && PieceMovement->IsPlaying())
+	{
+		return;
+	}
+
+	StartMovingPiecesAnim();
+}
+
+void ALL_Tottem::StartMovingPiecesAnim()
+{
+	if (!PieceMoveQueue.IsValidIndex(MoveQueueIndex) || !PieceTargetLocations.IsValidIndex(MoveQueueIndex))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::StartMovingPiecesAnim: queue index %d out of range on %s"), MoveQueueIndex, *GetName());
+		TotemCompletion();
+		return;
+	}
+
+	PieceMoveQueue[MoveQueueIndex]->SetVisibility(true, true);
+
+	if (Player)
+	{
+		MoveStartLocation = Player->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
+	}
+
+	if (PieceMovement)
+	{
+		PieceMovement->PlayFromStart();
+	}
+}
+
+void ALL_Tottem::HandlePieceMovementUpdate(float Alpha)
+{
+	if (PieceMoveQueue.IsValidIndex(MoveQueueIndex) && PieceTargetLocations.IsValidIndex(MoveQueueIndex))
+	{
+		PieceMoveQueue[MoveQueueIndex]->SetWorldLocation(FMath::Lerp(MoveStartLocation, PieceTargetLocations[MoveQueueIndex], Alpha));
+	}
+}
+
+void ALL_Tottem::HandlePieceMovementFinished()
+{
+	MovePieceAnimEnded();
+}
+
 void ALL_Tottem::MovePieceAnimEnded()
 {
-	//This is because we want all the pieces animation to finish and
-	//by logic the last one will be removed and TottemPieces will be 0 so we could
-	//check the completition
-	return;
-	// if(Player->TottemPieces.Num() == 0)
-	// {
-	// 	TotemCompletion();
-	//
-	//
-	// }else
-	// {
-	// 	//TODO:Warning this might be recursive
-	// 	Interact_Implementation(Player);
-	// }
-	
+	++MoveQueueIndex;
+
+	if (MoveQueueIndex >= PieceMoveQueue.Num())
+	{
+		TotemCompletion();
+	}
+	else
+	{
+		StartMovingPiecesAnim();
+	}
 }
 /**
  *This will tell the gamemanager that we completed the totem, for the mean time we consider this level completed
@@ -527,6 +607,17 @@ void ALL_Tottem::OnConstruction(const FTransform& Transform)
 
 void ALL_Tottem::BindTimelines()
 {
+	if (PieceMovementCurve && PieceMovement)
+	{
+		FOnTimelineFloat UpdateDelegate;
+		UpdateDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementUpdate")));
+		PieceMovement->AddInterpFloat(PieceMovementCurve, UpdateDelegate);
+
+		FOnTimelineEvent FinishedDelegate;
+		FinishedDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementFinished")));
+		PieceMovement->SetTimelineFinishedFunc(FinishedDelegate);
+	}
+
 	if (BaseEmissionCurve && DeltaIntenistyBase)
 	{
 		FOnTimelineFloat UpdateDelegate;
