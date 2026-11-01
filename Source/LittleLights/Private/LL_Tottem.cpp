@@ -21,6 +21,7 @@
 #include "Sound/SoundBase.h"
 #include "Camera/CameraShakeBase.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/UnrealType.h"
 // Sets default values
 ALL_Tottem::ALL_Tottem()
 {
@@ -182,6 +183,11 @@ void ALL_Tottem::Interact_Implementation(APawn* InstigatorPawn)
 			}
 		});
 		GetWorldTimerManager().SetTimer(InteractionTimeHandler,TimerCallback,2.f,false);
+	}
+
+	if (discovered)
+	{
+		ShowTotemPiecePaths();
 	}
 }
 
@@ -358,5 +364,94 @@ void ALL_Tottem::RestoreDiscoveredState()
 	if (LLPlayerController)
 	{
 		LLPlayerController->ShowTotemPiecesHUD(true);
+	}
+}
+
+bool ALL_Tottem::InvokeActorBoolFunction(AActor* Target, FName FunctionName, bool Value)
+{
+	if (!Target)
+	{
+		return false;
+	}
+
+	UFunction* Function = Target->FindFunction(FunctionName);
+	if (!Function)
+	{
+		return false;
+	}
+
+	int32 NumParams = 0;
+	FBoolProperty* BoolProp = nullptr;
+	for (TFieldIterator<FProperty> It(Function); It && (It->PropertyFlags & CPF_Parm); ++It)
+	{
+		if (It->PropertyFlags & CPF_ReturnParm)
+		{
+			return false;
+		}
+
+		++NumParams;
+		if (FBoolProperty* AsBool = CastField<FBoolProperty>(*It))
+		{
+			BoolProp = AsBool;
+		}
+	}
+
+	if (NumParams != 1 || !BoolProp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::InvokeActorBoolFunction: %s.%s does not take a single bool parameter"),
+			*Target->GetName(), *FunctionName.ToString());
+		return false;
+	}
+
+	uint8* Parms = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize));
+	FMemory::Memzero(Parms, Function->ParmsSize);
+	BoolProp->SetPropertyValue(BoolProp->ContainerPtrToValuePtr<void>(Parms), Value);
+	Target->ProcessEvent(Function, Parms);
+	FMemory::Free(Parms);
+
+	return true;
+}
+
+TArray<AActor*> ALL_Tottem::GetTotemPiecePathsFromBlueprint() const
+{
+	TArray<AActor*> Result;
+
+	FArrayProperty* ArrayProp = FindFProperty<FArrayProperty>(GetClass(), FName(TEXT("TotemPiecePaths")));
+	if (!ArrayProp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::GetTotemPiecePathsFromBlueprint: 'TotemPiecePaths' not found on %s"), *GetName());
+		return Result;
+	}
+
+	FObjectPropertyBase* ObjProp = CastField<FObjectPropertyBase>(ArrayProp->Inner);
+	if (!ObjProp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::GetTotemPiecePathsFromBlueprint: 'TotemPiecePaths' inner property is not an object property on %s"), *GetName());
+		return Result;
+	}
+
+	FScriptArrayHelper Helper(ArrayProp, ArrayProp->ContainerPtrToValuePtr<void>(this));
+	for (int32 Index = 0; Index < Helper.Num(); ++Index)
+	{
+		if (AActor* Path = Cast<AActor>(ObjProp->GetObjectPropertyValue(Helper.GetRawPtr(Index))))
+		{
+			Result.Add(Path);
+		}
+	}
+
+	return Result;
+}
+
+void ALL_Tottem::ShowTotemPiecePaths()
+{
+	const TArray<AActor*> Paths = GetTotemPiecePathsFromBlueprint();
+	for (int32 Index = 0; Index < Paths.Num(); ++Index)
+	{
+		if (TotemPieces.IsValidIndex(Index) && TotemPieces[Index].Delivered)
+		{
+			continue;
+		}
+
+		InvokeActorBoolFunction(Paths[Index], FName(TEXT("ShowPath")), true);
 	}
 }

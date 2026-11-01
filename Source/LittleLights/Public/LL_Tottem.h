@@ -173,6 +173,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 		void RestoreDiscoveredState();
 
+	UFUNCTION(BlueprintCallable)
+	void ShowTotemPiecePaths();
+
 	
 
 protected:
@@ -207,6 +210,10 @@ private:
 		ALL_PlayerControllerBase* LLPlayerController;
 	UPROPERTY()
 		ALL_PlayerState* LLPlayerState;
+
+	static bool InvokeActorBoolFunction(AActor* Target, FName FunctionName, bool Value);
+
+	TArray<AActor*> GetTotemPiecePathsFromBlueprint() const;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> PieceMoveQueue;
