@@ -14,6 +14,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/StaticMeshActor.h"
 #include "LL_PlayerState.h"
+#include "Components/ArrowComponent.h"
+#include "Components/DecalComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TimelineComponent.h"
+#include "Sound/SoundBase.h"
+#include "Camera/CameraShakeBase.h"
+#include "UObject/ConstructorHelpers.h"
 // Sets default values
 ALL_Tottem::ALL_Tottem()
 {
@@ -25,6 +32,77 @@ ALL_Tottem::ALL_Tottem()
 	CapsuleCollider = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleColider"));
 	CapsuleCollider->SetupAttachment(SceneComponent);
 
+	TotemBase = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemBase"));
+	TotemBase->SetupAttachment(SceneComponent);
+	TotemBase->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	TotemBase->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Overlap);
+	TotemBase->SetMobility(EComponentMobility::Movable);
+
+	TottemLocation = CreateDefaultSubobject<UArrowComponent>(TEXT("TottemLocation"));
+	TottemLocation->SetupAttachment(SceneComponent);
+
+	PiecesA = CreateDefaultSubobject<UArrowComponent>(TEXT("PiecesA"));
+	PiecesA->SetupAttachment(TotemBase);
+	PiecesA->SetRelativeLocation(FVector(0.0f, 0.0f, 159.0f));
+
+	TotemPieceA_A = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_A"));
+	TotemPieceA_A->SetupAttachment(PiecesA);
+	TotemPieceA_A->SetRelativeLocation(FVector(16.0f, -4.0f, 3.0f));
+
+	TotemPieceA_B = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_B"));
+	TotemPieceA_B->SetupAttachment(PiecesA);
+	TotemPieceA_B->SetRelativeLocation(FVector(-9.0f, -1.0f, 0.0f));
+
+	TotemPieceA_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_C"));
+	TotemPieceA_C->SetupAttachment(PiecesA);
+	TotemPieceA_C->SetRelativeLocation(FVector(-5.0f, 2.0f, -30.0f));
+
+	TotemPieceA_D = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_D"));
+	TotemPieceA_D->SetupAttachment(PiecesA);
+	TotemPieceA_D->SetRelativeLocation(FVector(-2.0f, 0.0f, 45.0f));
+
+	TotemPieceA_E = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_E"));
+	TotemPieceA_E->SetupAttachment(PiecesA);
+	TotemPieceA_E->SetRelativeLocation(FVector(1.0f, 0.0f, 70.0f));
+
+	auto SetupPiece = [](UStaticMeshComponent* Piece)
+	{
+		Piece->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+		Piece->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Overlap);
+		Piece->SetMobility(EComponentMobility::Movable);
+	};
+
+	SetupPiece(TotemPieceA_A);
+	SetupPiece(TotemPieceA_B);
+	SetupPiece(TotemPieceA_C);
+	SetupPiece(TotemPieceA_D);
+	SetupPiece(TotemPieceA_E);
+
+	DecalDiscover = CreateDefaultSubobject<UDecalComponent>(TEXT("DecalDiscover"));
+	DecalDiscover->SetupAttachment(SceneComponent);
+	DecalDiscover->SetRelativeLocation(FVector(0.0f, 0.0f, 36.0f));
+	DecalDiscover->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
+	DecalDiscover->DecalSize = FVector(128.0f, 256.0f, 256.0f);
+	DecalDiscover->bDestroyOwnerAfterFade = true;
+	DecalDiscover->bAutoActivate = false;
+	DecalDiscover->SetMobility(EComponentMobility::Movable);
+
+	PieceMovement = CreateDefaultSubobject<UTimelineComponent>(TEXT("PieceMovement"));
+	ScaleDecalDelta = CreateDefaultSubobject<UTimelineComponent>(TEXT("ScaleDecalDelta"));
+	IntensityDirectionLight = CreateDefaultSubobject<UTimelineComponent>(TEXT("IntensityDirectionLight"));
+	DeltaIntenistyBase = CreateDefaultSubobject<UTimelineComponent>(TEXT("DeltaIntenistyBase"));
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> SoundFinder(TEXT("/Game/Audio/SFX/OrbLightUp/OrbZoneLightUp_1"));
+	if (SoundFinder.Succeeded())
+	{
+		LevelCompletedSound = SoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FClassFinder<UCameraShakeBase> ShakeFinder(TEXT("/Game/Blueprints/FX/TotemCompleted_ShakeCam"));
+	if (ShakeFinder.Succeeded())
+	{
+		LevelCompletedCameraShake = ShakeFinder.Class;
+	}
 }
 // Called when the game starts or when spawned
 void ALL_Tottem::BeginPlay()
