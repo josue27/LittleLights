@@ -10,17 +10,19 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-09-30
+Última actualización: 2026-11-01
 
 ### Reciente
 
+- Migración de `BP_Totem` a C++ completada: componentes, timelines con curvas nuevas (`Content/Curves/Totem`), lógica de descubrimiento/entrega/completado, y `BP_Totem` reducido a `TotemPiecePaths`.
+- Fix de visibilidad de piezas entregadas tras cargar partida.
+- Verificación PIE en `Tottem_B_Map` y revisión de las 12 instancias de `BP_Totem` en mapas.
 - Rework del sistema de guardado (`ULLGameManager` → `ULLCustomSaveGame` → `FLLGameSaveData`).
-- Ajustes en el inicio de la secuencia de completado de nivel.
 - Menús de opciones y ajustes de usuario (GemUserSettings, fondo negro en `WBP_Options`).
 
 ### En progreso
 
-- (vacío)
+- Sin trabajo en curso tras completar la migración de `BP_Totem`.
 
 ### Pendiente
 
@@ -31,6 +33,14 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 - Save system: cerrar gaps detectados (2026-10-01). Piezas en mano no persistidas, orbe y antorcha nunca guardados, posición solo al entregar pieza. Plan en 5 fases; arrancar por piezas en mano + orbe + antorcha.
 
 ## Historial
+
+### 2026-11
+
+- **2026-11-01** — Migración de `BP_Totem` a C++ completada (`docs/superpowers/plans/2026-10-29-bp-totem-cpp.md`): componentes nativos, timelines con curvas nuevas en `Content/Curves/Totem`, descubrimiento/entrega/completado en C++, `BP_Totem` reducido a `TotemPiecePaths`. Incluye el fix de visibilidad de piezas entregadas tras cargar partida y la verificación PIE + revisión de las 12 instancias de `BP_Totem` en mapas.
+
+### 2026-10
+
+- **2026-10-29** — Diseño y plan de migración de `BP_Totem` a C++ (`docs/superpowers/specs/2026-10-29-bp-totem-cpp-design.md`, `docs/superpowers/plans/2026-10-29-bp-totem-cpp.md`). Sin cambios de código todavía.
 
 ### 2026-09
 

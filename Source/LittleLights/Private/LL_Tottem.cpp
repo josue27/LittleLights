@@ -114,6 +114,7 @@ ALL_Tottem::ALL_Tottem()
 void ALL_Tottem::BeginPlay()
 {
 	Super::BeginPlay();
+	ResolveComponentMembers();
 	LLPlayerState = LLPlayerState ==nullptr? Cast<ALL_PlayerState>(UGameplayStatics::GetPlayerState(this, 0)) : LLPlayerState;
 	if (LLPlayerState)
 	{
@@ -147,6 +148,7 @@ void ALL_Tottem::BeginPlay()
 		DirectionalLight->GetLightComponent()->SetIntensity(0.0f);
 	}
 
+	EnsureBaseMaterialInstance();
 	if (TottemBaseMAT)
 	{
 		TottemBaseMAT->SetScalarParameterValue(TEXT("EmissionIntensity"), 0.0f);
@@ -405,7 +407,10 @@ void ALL_Tottem::SendLevelCompleted()
 	TotemCompleted = true;
 
 	LLPlayerController = LLPlayerController == nullptr ? Cast<ALL_PlayerControllerBase>(UGameplayStatics::GetPlayerController(this, 0)) : LLPlayerController;
-	LLPlayerController->ShowTotemPiecesHUD(true);
+	if (LLPlayerController)
+	{
+		LLPlayerController->ShowTotemPiecesHUD(true);
+	}
 		
 }
 
@@ -521,6 +526,8 @@ void ALL_Tottem::Tick(float DeltaTime)
 
 void ALL_Tottem::SetEndPositions()
 {
+	ResolveComponentMembers();
+
 	for (auto& TotemPiece : TotemPieces)
 	{
 		if (TotemPiece.TotemPiecePlaced != nullptr)
@@ -532,6 +539,7 @@ void ALL_Tottem::SetEndPositions()
 
 void ALL_Tottem::RestoreDiscoveredState()
 {
+	ResolveComponentMembers();
 	discovered = true;
 	TotemDiscoveredEvent();
 
@@ -688,9 +696,105 @@ void ALL_Tottem::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 
-	if (TotemBase && TotemBase->GetMaterial(0))
+	ResolveComponentMembers();
+	EnsureBaseMaterialInstance();
+}
+
+void ALL_Tottem::ResolveComponentMembers()
+{
+	auto FindNamedComponent = [this](const TCHAR* ComponentName) -> UActorComponent*
 	{
-		TottemBaseMAT = UMaterialInstanceDynamic::Create(TotemBase->GetMaterial(0), this);
+		for (UActorComponent* Component : GetComponents())
+		{
+			if (Component && Component->GetFName() == FName(ComponentName))
+			{
+				return Component;
+			}
+		}
+		return nullptr;
+	};
+
+	if (!SceneComponent)
+	{
+		SceneComponent = Cast<USceneComponent>(FindNamedComponent(TEXT("RootComp")));
+	}
+	if (!CapsuleCollider)
+	{
+		CapsuleCollider = Cast<UCapsuleComponent>(FindNamedComponent(TEXT("CapsuleColider")));
+	}
+	if (!TotemBase)
+	{
+		TotemBase = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemBase")));
+	}
+	if (!TottemLocation)
+	{
+		TottemLocation = Cast<UArrowComponent>(FindNamedComponent(TEXT("TottemLocation")));
+	}
+	if (!PiecesA)
+	{
+		PiecesA = Cast<UArrowComponent>(FindNamedComponent(TEXT("PiecesA")));
+	}
+	if (!TotemPieceA_A)
+	{
+		TotemPieceA_A = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemPieceA_A")));
+	}
+	if (!TotemPieceA_B)
+	{
+		TotemPieceA_B = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemPieceA_B")));
+	}
+	if (!TotemPieceA_C)
+	{
+		TotemPieceA_C = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemPieceA_C")));
+	}
+	if (!TotemPieceA_D)
+	{
+		TotemPieceA_D = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemPieceA_D")));
+	}
+	if (!TotemPieceA_E)
+	{
+		TotemPieceA_E = Cast<UStaticMeshComponent>(FindNamedComponent(TEXT("TotemPieceA_E")));
+	}
+	if (!DecalDiscover)
+	{
+		DecalDiscover = Cast<UDecalComponent>(FindNamedComponent(TEXT("DecalDiscover")));
+	}
+	if (!PieceMovement)
+	{
+		PieceMovement = Cast<UTimelineComponent>(FindNamedComponent(TEXT("PieceMovement")));
+	}
+	if (!ScaleDecalDelta)
+	{
+		ScaleDecalDelta = Cast<UTimelineComponent>(FindNamedComponent(TEXT("ScaleDecalDelta")));
+	}
+	if (!IntensityDirectionLight)
+	{
+		IntensityDirectionLight = Cast<UTimelineComponent>(FindNamedComponent(TEXT("IntensityDirectionLight")));
+	}
+	if (!DeltaIntenistyBase)
+	{
+		DeltaIntenistyBase = Cast<UTimelineComponent>(FindNamedComponent(TEXT("DeltaIntenistyBase")));
+	}
+}
+
+void ALL_Tottem::EnsureBaseMaterialInstance()
+{
+	if (TottemBaseMAT != nullptr || TotemBase == nullptr)
+	{
+		return;
+	}
+
+	// The construction script may already have assigned a MID to the slot. PIE duplicates
+	// that reference but drops the Transient property, so reuse the slot's MID instead of
+	// building a MID on top of a MID, which the material system rejects as a parent.
+	if (UMaterialInstanceDynamic* ExistingMID = Cast<UMaterialInstanceDynamic>(TotemBase->GetMaterial(0)))
+	{
+		TottemBaseMAT = ExistingMID;
+		return;
+	}
+
+	if (UMaterialInterface* BaseMaterial = TotemBase->GetMaterial(0))
+	{
+		TottemBaseMAT = UMaterialInstanceDynamic::Create(BaseMaterial, this);
 		TotemBase->SetMaterial(0, TottemBaseMAT);
 	}
 }
@@ -781,6 +885,9 @@ void ALL_Tottem::HandleBaseEmissionUpdate(float Alpha)
 
 void ALL_Tottem::TotemDiscoveredEvent()
 {
+	ResolveComponentMembers();
+	EnsureBaseMaterialInstance();
+
 	if (TottemBaseMAT && bBaseEmissionTimelineBound && DeltaIntenistyBase)
 	{
 		DeltaIntenistyBase->Play();

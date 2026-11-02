@@ -227,6 +227,10 @@ private:
 
 	void HideTotemPieces();
 
+	void ResolveComponentMembers();
+
+	void EnsureBaseMaterialInstance();
+
 	void ConfigureTimelines();
 
 	void BindTimelines();
