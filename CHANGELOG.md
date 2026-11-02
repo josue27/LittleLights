@@ -16,6 +16,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 - Migración de `BP_Totem` a C++ completada: componentes, timelines con curvas nuevas (`Content/Curves/Totem`), lógica de descubrimiento/entrega/completado, y `BP_Totem` reducido a `TotemPiecePaths`.
 - Fix de visibilidad de piezas entregadas tras cargar partida.
+- Fix en la cola de movimiento de piezas: el final del timeline se registra aunque falte la curva, evitando que el tótem se atasque.
 - Verificación PIE en `Tottem_B_Map` y revisión de las 12 instancias de `BP_Totem` en mapas.
 - Rework del sistema de guardado (`ULLGameManager` → `ULLCustomSaveGame` → `FLLGameSaveData`).
 - Menús de opciones y ajustes de usuario (GemUserSettings, fondo negro en `WBP_Options`).
@@ -36,7 +37,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### 2026-11
 
-- **2026-11-01** — Migración de `BP_Totem` a C++ completada (`docs/superpowers/plans/2026-10-29-bp-totem-cpp.md`): componentes nativos, timelines con curvas nuevas en `Content/Curves/Totem`, descubrimiento/entrega/completado en C++, `BP_Totem` reducido a `TotemPiecePaths`. Incluye el fix de visibilidad de piezas entregadas tras cargar partida y la verificación PIE + revisión de las 12 instancias de `BP_Totem` en mapas.
+- **2026-11-01** — Migración de `BP_Totem` a C++ completada (`docs/superpowers/plans/2026-10-29-bp-totem-cpp.md`): componentes nativos, timelines con curvas nuevas en `Content/Curves/Totem`, descubrimiento/entrega/completado en C++, `BP_Totem` reducido a `TotemPiecePaths`. Incluye el fix de visibilidad de piezas entregadas tras cargar partida, la guarda de la cola de movimiento de piezas cuando falta la curva, y la verificación PIE + revisión de las 12 instancias de `BP_Totem` en mapas.
 
 ### 2026-10
 

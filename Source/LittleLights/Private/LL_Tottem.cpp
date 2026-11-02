@@ -801,15 +801,24 @@ void ALL_Tottem::EnsureBaseMaterialInstance()
 
 void ALL_Tottem::BindTimelines()
 {
+	// The finished event must exist even when the curve is missing: without it the
+	// piece movement queue never advances and the totem can never be completed.
+	if (PieceMovement)
+	{
+		FOnTimelineEvent FinishedDelegate;
+		FinishedDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementFinished")));
+		PieceMovement->SetTimelineFinishedFunc(FinishedDelegate);
+	}
+
 	if (PieceMovementCurve && PieceMovement)
 	{
 		FOnTimelineFloat UpdateDelegate;
 		UpdateDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementUpdate")));
 		PieceMovement->AddInterpFloat(PieceMovementCurve, UpdateDelegate);
-
-		FOnTimelineEvent FinishedDelegate;
-		FinishedDelegate.BindUFunction(this, FName(TEXT("HandlePieceMovementFinished")));
-		PieceMovement->SetTimelineFinishedFunc(FinishedDelegate);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::BindTimelines: PieceMovementCurve or PieceMovement missing on %s; the piece movement animation is disabled."), *GetName());
 	}
 
 	if (ScaleDecalCurve && ScaleDecalDelta)
@@ -818,12 +827,20 @@ void ALL_Tottem::BindTimelines()
 		UpdateDelegate.BindUFunction(this, FName(TEXT("HandleScaleDecalUpdate")));
 		ScaleDecalDelta->AddInterpFloat(ScaleDecalCurve, UpdateDelegate);
 	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::BindTimelines: ScaleDecalCurve or ScaleDecalDelta missing on %s; the completion decal will not scale."), *GetName());
+	}
 
 	if (LightIntensityCurve && IntensityDirectionLight)
 	{
 		FOnTimelineFloat UpdateDelegate;
 		UpdateDelegate.BindUFunction(this, FName(TEXT("HandleLightIntensityUpdate")));
 		IntensityDirectionLight->AddInterpFloat(LightIntensityCurve, UpdateDelegate);
+	}
+	else if (DirectionalLight)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ALL_Tottem::BindTimelines: LightIntensityCurve or IntensityDirectionLight missing on %s; the directional light will not ramp."), *GetName());
 	}
 
 	if (BaseEmissionCurve && DeltaIntenistyBase)
