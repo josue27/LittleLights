@@ -3,6 +3,7 @@
 
 #include "LL_AbilityComponent.h"
 
+#include "Abilities/LL_Sprint_Ability.h"
 #include "LLGamePlayFunctionLibrary.h"
 #include "LL_Ability.h"
 #include "PlayerCharacter.h"
@@ -69,6 +70,7 @@ void ULL_AbilityComponent::StartAbilityByName(AActor* Instigator, FName AbilityN
 				continue;//remember to go back
 			}
 			Ability->StartAbility(Instigator,ActorInfo);
+			Ability->OnAbilityStarted(Instigator, ActorInfo);
 			return;
 		}
 	}
@@ -80,9 +82,10 @@ void ULL_AbilityComponent::StopAbilityByName(AActor* Instigator, FName AbilityNa
 	{
 		if (Ability->AbilityName == AbilityName)
 		{
-			if (Ability->IsRunning())
+			if (Ability->IsRunning() || Ability->IsNativeActive())
 			{
 				Ability->StopAbility(Instigator, ActorInfo);
+				Ability->OnAbilityStopped(Instigator, ActorInfo);
 				//FString compstring =  FString::Printf((TEXT("Stop ability:%s"), AbilityName));
 				//LogOnScreen(this, FString(TEXT("Ability stopped")));
 
@@ -115,10 +118,12 @@ void ULL_AbilityComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		if(Ability->AbilityName == "Sprint" && Ability->bTick)
 		{
 			Ability->Update(DeltaTime);
+			Ability->NativeTick(DeltaTime);
 		}
 		else if(Ability->bTick && Ability->IsRunning())
 		{
 			Ability->Update(DeltaTime);
+			Ability->NativeTick(DeltaTime);
 		}
 	}
 	if (GEngine)
@@ -131,7 +136,7 @@ void ULL_AbilityComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 
 ULL_Ability* ULL_AbilityComponent::GetAbilityByName(FName AbilityName)
 {
-	
+
 	for(int32 i =0; i< Abilities.Num();i++)
 	{
 		if(Abilities[i]->AbilityName == AbilityName)
@@ -140,6 +145,14 @@ ULL_Ability* ULL_AbilityComponent::GetAbilityByName(FName AbilityName)
 		}
 	}
 	return  nullptr;
+}
+
+void ULL_AbilityComponent::BroadcastStamina()
+{
+	if (ULL_Sprint_Ability* SprintAbility = Cast<ULL_Sprint_Ability>(GetAbilityByName(FName("Sprint"))))
+	{
+		SprintAbility->BroadcastStamina();
+	}
 }
 
 

@@ -43,6 +43,10 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	ULL_Ability* GetAbilityByName(FName AbilityName);
+
+	/** Rebroadcasts the sprint stamina through OnStamineChanged. Call from UI right after binding. */
+	UFUNCTION(BlueprintCallable, Category="Ability")
+	void BroadcastStamina();
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;

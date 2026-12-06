@@ -38,6 +38,20 @@ void ULL_Ability::Update_Implementation(float DeltaTime)
 {
 }
 
+void ULL_Ability::NativeTick(float DeltaTime)
+{
+}
+
+void ULL_Ability::OnAbilityStarted(AActor* Instigator, AActor* SecondActor)
+{
+	bNativeActive = true;
+}
+
+void ULL_Ability::OnAbilityStopped(AActor* Instigator, AActor* SecondActor)
+{
+	bNativeActive = false;
+}
+
 void ULL_Ability::StartAbility_Implementation(AActor* Instigator,AActor* SecondActor)
 {
 	UE_LOG(LogTemp,Warning,TEXT("Ability : %s started"),*AbilityName.ToString());

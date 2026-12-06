@@ -291,8 +291,8 @@ void APlayerCharacter::SprintAction(const FInputActionValue& Value)
 {
 	if(Value.Get<bool>() && bCanSprint)
 	{
+		// Speed is handled by ULL_Sprint_Ability (tag-gated through CanStart)
 		AbilityComponent->StartAbilityByName(this,"Sprint");
-		GetCharacterMovement()->MaxWalkSpeed = SprintWalkSpeed;
 	}
 }
 
@@ -301,7 +301,6 @@ void APlayerCharacter::SprintCancelled(const FInputActionValue& Value)
 	if(!Value.Get<bool>())
 	{
 		AbilityComponent->StopAbilityByName(this,"Sprint");
-		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
 
 }

@@ -51,7 +51,7 @@ public:
 	ULL_AbilityComponent* GetOwningComponent();
 
 	UFUNCTION()
-	void Initialize(ULL_AbilityComponent* AbilityComp);
+	virtual void Initialize(ULL_AbilityComponent* AbilityComp);
 
 	UFUNCTION(BlueprintCallable)
 	UWorld* GetWorld() const override;
@@ -59,7 +59,26 @@ public:
 	UFUNCTION(BlueprintNativeEvent,Category="Abilit Tags")
 	void Update(float DeltaTime);
 	virtual void Update_Implementation(float DeltaTime);
+
+	/**
+	 * Plain virtual tick called by ULL_AbilityComponent every frame while the ability ticks.
+	 * Not a UFUNCTION, so a Blueprint override of Update() cannot bypass native logic.
+	 */
+	virtual void NativeTick(float DeltaTime);
+
+	/**
+	 * Native lifecycle hooks called by ULL_AbilityComponent after StartAbility/StopAbility.
+	 * Plain virtuals: Blueprint cannot override them, so C++ side effects always run even
+	 * when a Blueprint child overrides the BlueprintNativeEvent StartAbility/StopAbility.
+	 */
+	virtual void OnAbilityStarted(AActor* Instigator, AActor* SecondActor = nullptr);
+	virtual void OnAbilityStopped(AActor* Instigator, AActor* SecondActor = nullptr);
+	bool IsNativeActive() const { return bNativeActive; }
+
 	protected:
+
+	/** True between OnAbilityStarted and OnAbilityStopped, independent from Blueprint state. */
+	bool bNativeActive = false;
 
 	/**The ability currently running?*/
 	UPROPERTY()

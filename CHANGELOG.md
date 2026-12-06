@@ -10,10 +10,11 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-11-03
+Última actualización: 2026-12-05
 
 ### Reciente
 
+- Sprint migrado a C++: `ULL_Sprint_Ability` controla velocidad (`SprintSpeed`, `MaxWalkSpeed`) y stamina (drain 1/s, recovery 0.4/s, tope `MaxStamine`), emite `OnStamineChanged` y ya no depende de `Update` en Blueprint. `BP_Sprint_Ability` queda sin lógica de stamina.
 - Fix del bug de rejugar: al volver al menú y empezar de nuevo, el nivel siguiente (Tutorial C) reanudaba progreso viejo de otra partida y dejaba al jugador teleportado fuera del mapa. El progreso medio nivel ahora queda ligado al nivel donde se capturó (`FLLGameSaveData::MidLevelProgressLevel`) y `SaveFileLoaded` solo reanuda si coincide con el nivel que se está cargando.
 - Migración de `BP_Totem` a C++ completada: componentes, timelines con curvas nuevas (`Content/Curves/Totem`), lógica de descubrimiento/entrega/completado, y `BP_Totem` reducido a `TotemPiecePaths`.
 - Fix de visibilidad de piezas entregadas tras cargar partida.
@@ -24,19 +25,25 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### En progreso
 
-- Fix anti-reanudación validado en copia aislada (`F:\ParallelsGames\LL_Test`). Falta recompilar el proyecto real: el editor abierto mantiene bloqueada `UnrealEditor-LittleLights.dll`.
+- Limpieza de la UI de stamina: `WBP_HUD` ya usa `NewStamina / MaxStamine` sin `Lerp(0, 0.5, ...)` y pulsa `BroadcastStamina()` tras bindear el delegate.
 
 ### Pendiente
 
-- Recompilar `LittleLightsEditor` con el editor cerrado y probar el flujo de rejugar en el proyecto real.
+- Eliminar `Stamine`/`CurrentStamine` de `APlayerCharacter` cuando se rewireen los consumidores restantes (`LLGame_HUD`, `MainPlayer_DebugHUD`, BPs). Hoy son espejo de solo lectura sincronizado desde la ability.
 - Opcional: que "Nueva partida" en el menú llame `ULLGameManager::DeleteSaveGame()` para reiniciar también el estado en memoria (hoy solo se reinicia al borrar el save desde el menú dev).
-- Cambios sin commitear: `batchBuld.bat`, `.idea/workspace.xml`, `global.json` eliminado (`global.json.bak` como respaldo).
 
 ### Próximos pasos
 
 - Save system: cerrar gaps detectados (2026-10-01). Piezas en mano no persistidas, orbe y antorcha nunca guardados, posición solo al entregar pieza. Plan en 5 fases; arrancar por piezas en mano + orbe + antorcha.
 
 ## Historial
+
+### 2026-12
+
+- **2026-12-05** — Sprint y stamina migrados de `BP_Sprint_Ability` a C++. `ULL_Sprint_Ability` ahora aplica `MaxWalkSpeed` (`SprintSpeed` 700 al correr, `WalkSpeed` 400 al soltar/agotar) y maneja stamina (drain 1/s, recovery 0.4/s, clamp 0..`MaxStamine` 8, respeta `bInfiniteSprint`), emitiendo `OnStamineChanged` desde C++. `APlayerCharacter` expone `WalkSpeed` y `ResetWalkSpeed()`; `SprintAction`/`SprintCancelled` solo arrancan/paran la ability por nombre y los tags (`GrantsTags`/`BlockedTags` en `CanStart`) siguen siendo la compuerta configurable en BP.
+  - Lecciones: `AddMovementInput` clampa la escala a 1, la velocidad real es `UCharacterMovementComponent::MaxWalkSpeed`. `Update` es `BlueprintNativeEvent`, así que un evento en BP reemplaza el `Update_Implementation` nativo; se agregaron hooks virtuales planos `OnAbilityStarted`/`OnAbilityStopped`/`NativeTick` (llamados por `ULL_AbilityComponent`) que Blueprint no puede saltarse. `IsNativeActive()` respalda el stop cuando BP no corrió el start nativo.
+  - UI: `OnStamineChanged` se emite al inicializar la ability, cada tick nativo y bajo demanda con `ULL_AbilityComponent::BroadcastStamina()` para refrescar tras bindear. En `WBP_HUD` el `SetPercent` inicial leía un pin de salida del `CustomEvent` fuera de su ejecución (siempre 0) y el `Lerp(0, 0.5, ...)` capaba la barra al 50%; ahora usa `NewStamina / MaxStamine` y pulsa `BroadcastStamina()` tras `AssignDelegate`.
+  - `APlayerCharacter::Stamine`/`CurrentStamine` quedan como espejo legacy sincronizado desde la ability; pendiente eliminarlos tras rewirear `LLGame_HUD`, `MainPlayer_DebugHUD` y los BPs que aún los leen.
 
 ### 2026-11
 
