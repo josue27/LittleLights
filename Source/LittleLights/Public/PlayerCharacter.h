@@ -205,6 +205,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 		float VelocidadMovimiento = 1.0f;
 
+	/** Normal walk speed applied on sprint cancel and ResetWalkSpeed(). Adjustable from Blueprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LLPLayer|Movement")
+		float WalkSpeed = 400.0f;
+
+	/** Max walk speed while sprinting. Adjustable from Blueprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LLPLayer|Movement")
+		float SprintWalkSpeed = 700.0f;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 		UArrowComponent* TorchPosition;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -342,8 +350,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void DPadRightPressed(const FInputActionValue& Value);
 	
+	/** Restores MaxWalkSpeed. Negative speed defaults to WalkSpeed. */
 	UFUNCTION(BlueprintCallable,Category="LLPLayer|LL_Player")
-		void ResetWalkSpeed(float speed=400.0f);
+		void ResetWalkSpeed(float speed=-1.0f);
 #pragma region EspecialMovements
 
 	UFUNCTION(BlueprintCallable)

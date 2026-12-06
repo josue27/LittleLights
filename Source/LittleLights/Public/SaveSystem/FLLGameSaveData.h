@@ -65,6 +65,11 @@ struct FLLGameSaveData
 	UPROPERTY(BlueprintReadWrite)
 	bool bHasMidLevelProgress = false;
 
+	//Nivel al que pertenece el progreso medio nivel. Evita reanudar progreso
+	//de otro nivel o de una partida anterior que quedo en memoria.
+	UPROPERTY(BlueprintReadWrite)
+	ELLMapsIndexEntry MidLevelProgressLevel = ELLMapsIndexEntry::TutorialA;
+
 	//Orbe: luz restante normalizada 0..1 (para reanudar)
 	UPROPERTY(BlueprintReadWrite)
 	float OrbRemainingDelta = 1.0f;
@@ -90,6 +95,7 @@ struct FLLGameSaveData
 		DeliveredPieces.Empty();
 		CarriedPieces.Empty();
 		bHasMidLevelProgress = false;
+		MidLevelProgressLevel = ELLMapsIndexEntry::TutorialA;
 		OrbRemainingDelta = 1.0f;
 		bOrbDecaying = false;
 		bTorchLit = false;

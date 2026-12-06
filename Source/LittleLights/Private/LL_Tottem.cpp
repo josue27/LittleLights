@@ -70,6 +70,7 @@ ALL_Tottem::ALL_Tottem()
 	TotemPieceA_E = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TotemPieceA_E"));
 	TotemPieceA_E->SetupAttachment(PiecesA);
 	TotemPieceA_E->SetRelativeLocation(FVector(1.0f, 0.0f, 70.0f));
+	
 
 	auto SetupPiece = [](UStaticMeshComponent* Piece)
 	{

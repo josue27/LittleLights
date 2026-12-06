@@ -62,8 +62,12 @@ void ALL_GameModeBase::SaveFileLoaded(bool bSuccess)
 	if (bSuccess && GetLevelConfiguration() && GameManager)
 	{
 		const ELLMapsIndexEntry EnteringLevel = GetLevelConfiguration()->InLevel;
+		//El progreso debe pertenecer a este nivel. Sin la segunda condicion, el
+		//SaveGame() de BeginPlay del manager sella estado viejo de otra partida
+		//con el InLevel nuevo y el nivel se reanuda en una posicion invalida.
 		const bool bResume = GameManager->GameSave.bHasMidLevelProgress
-			&& GameManager->GameSave.InLevel == EnteringLevel;
+			&& GameManager->GameSave.InLevel == EnteringLevel
+			&& GameManager->GameSave.MidLevelProgressLevel == EnteringLevel;
 
 		if (bResume)
 		{
