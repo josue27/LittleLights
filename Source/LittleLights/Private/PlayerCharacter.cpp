@@ -289,10 +289,10 @@ void APlayerCharacter::ResetCameraPosition_Implementation()
 
 void APlayerCharacter::SprintAction(const FInputActionValue& Value)
 {
-	if(Value.Get<bool>())
+	if(Value.Get<bool>() && bCanSprint)
 	{
-		
 		AbilityComponent->StartAbilityByName(this,"Sprint");
+		GetCharacterMovement()->MaxWalkSpeed = SprintWalkSpeed;
 	}
 }
 
@@ -301,6 +301,7 @@ void APlayerCharacter::SprintCancelled(const FInputActionValue& Value)
 	if(!Value.Get<bool>())
 	{
 		AbilityComponent->StopAbilityByName(this,"Sprint");
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
 
 }
@@ -393,7 +394,7 @@ void APlayerCharacter::DPadRightPressed(const FInputActionValue& Value)
 
 void APlayerCharacter::ResetWalkSpeed(float speed)
 {
-	GetCharacterMovement()->MaxWalkSpeed = speed;
+	GetCharacterMovement()->MaxWalkSpeed = speed >= 0.0f ? speed : WalkSpeed;
 }
 
 void APlayerCharacter::JumpOver(class AJumpOverZone* TempZone)

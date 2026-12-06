@@ -54,6 +54,7 @@ void ULLGameManager::AddDeliveredPiece(TottemPieceType PieceType)
 {
 	GameSave.DeliveredPieces.AddUnique(PieceType);
 	GameSave.bHasMidLevelProgress = true;
+	GameSave.MidLevelProgressLevel = GameSave.InLevel;
 }
 
 void ULLGameManager::ClearLevelProgress()
@@ -132,6 +133,13 @@ void ULLGameManager::CapturePlayerProgress(APlayerCharacter* Player)
 		|| GameSave.bOrbDecaying
 		|| GameSave.bTorchLit
 		|| GameSave.bTotemDiscovered;
+
+	//El progreso capturado pertenece al nivel en el que se capturo, no al
+	//nivel que se cargue despues con el estado que quedo en memoria.
+	if (GameSave.bHasMidLevelProgress)
+	{
+		GameSave.MidLevelProgressLevel = GameSave.InLevel;
+	}
 }
 
 void ULLGameManager::SaveGameAndCapturePlayer()
