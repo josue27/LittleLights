@@ -1,5 +1,19 @@
 #include "Tutorial/LL_TutorialManager.h"
 
+#include "Blueprint/UserWidget.h"
+#include "Engine/DataTable.h"
+#include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
+#include "LevelSequenceActor.h"
+#include "LevelSequencePlayer.h"
+#include "MovieSceneSequencePlayer.h"
+
+#include "LLGameManager.h"
+#include "LLGame_HUD.h"
+#include "LittleLights/LL_PlayerControllerBase.h"
+#include "PlayerCharacter.h"
+#include "Widget/LL_PlayerOverlay.h"
+
 DEFINE_LOG_CATEGORY_STATIC(LogTutorialManager, Log, All);
 
 ALL_TutorialManager::ALL_TutorialManager()
@@ -8,18 +22,184 @@ ALL_TutorialManager::ALL_TutorialManager()
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
 }
 
-void ALL_TutorialManager::BeginPlay() { Super::BeginPlay(); }
-void ALL_TutorialManager::Tick(float DeltaSeconds) { Super::Tick(DeltaSeconds); }
-void ALL_TutorialManager::EndPlay(const EEndPlayReason::Type EndPlayReason) { Super::EndPlay(EndPlayReason); }
+void ALL_TutorialManager::BeginPlay()
+{
+	// Initialize before Super::BeginPlay() on purpose: children override the
+	// Blueprint BeginPlay and expect DialogueLines, TutorialWBP, controller,
+	// sequence and HUD to be ready when their logic runs.
+	InitializeReferences();
+
+	ULLGameManager* GameManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<ULLGameManager>() : nullptr;
+	if (GameManager)
+	{
+		GameManager->LevelChanged(InLevel);
+		GameManager->SaveGame();
+	}
+
+	LoadDialogue();
+
+	if (TutorialWidgetClass && BPPlayerController)
+	{
+		TutorialWBP = CreateWidget<UUserWidget>(BPPlayerController, TutorialWidgetClass);
+		if (TutorialWBP)
+		{
+			TutorialWBP->AddToViewport();
+		}
+	}
+	else
+	{
+		UE_LOG(LogTutorialManager, Warning,
+			TEXT("TutorialWBP not created: TutorialWidgetClass or BPPlayerController missing"));
+	}
+
+	ResolveSequence();
+	RefreshHUDBindings();
+
+	Super::BeginPlay();
+}
+
+void ALL_TutorialManager::Tick(float DeltaSeconds)
+{
+	ResolveSequence();
+	Super::Tick(DeltaSeconds);
+}
+
+void ALL_TutorialManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UnbindAdvanceDelegate();
+	UnbindDialogueEndDelegate();
+	Super::EndPlay(EndPlayReason);
+}
+
+void ALL_TutorialManager::InitializeReferences()
+{
+	BPPlayerController = Cast<ALL_PlayerControllerBase>(UGameplayStatics::GetPlayerController(this, 0));
+	CachedPlayer = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+
+	if (CachedPlayer)
+	{
+		CachedPlayer->StopCharacter();
+		BindAdvanceDelegate();
+	}
+}
+
+void ALL_TutorialManager::LoadDialogue()
+{
+	DialogueCache.Reset();
+	DialogueLines.Reset();
+
+	if (!DialoguesDT || DialoguesID.IsEmpty())
+	{
+		UE_LOG(LogTutorialManager, Warning, TEXT("DialoguesDT or DialoguesID missing"));
+		return;
+	}
+
+	for (const FName& RowName : DialoguesDT->GetRowNames())
+	{
+		if (const FLL_Dialogue* Row = DialoguesDT->FindRow<FLL_Dialogue>(RowName, TEXT("LL_TutorialManager"), false))
+		{
+			DialogueCache.Add(Row->ID, Row->DialogueLines);
+		}
+	}
+
+	if (const TArray<FLL_DialogueLineStruct>* Found = DialogueCache.Find(DialoguesID))
+	{
+		DialogueLines = *Found;
+	}
+	else
+	{
+		UE_LOG(LogTutorialManager, Warning, TEXT("Dialogue ID '%s' not found"), *DialoguesID);
+	}
+}
+
+void ALL_TutorialManager::ResolveSequence()
+{
+	// Fall back to the first sequence actor in the level when none is assigned,
+	// mirroring the Blueprint's GetAllActorsOfClass behavior.
+	if (!LevelSequence)
+	{
+		TArray<AActor*> Actors;
+		UGameplayStatics::GetAllActorsOfClass(this, ALevelSequenceActor::StaticClass(), Actors);
+		if (Actors.Num() > 0)
+		{
+			LevelSequence = Cast<ALevelSequenceActor>(Actors[0]);
+		}
+	}
+
+	// Re-resolve only when the target actor changed (children may assign
+	// LevelSequence in their own BeginPlay) or the cached player is gone.
+	// This keeps the playback position untouched on repeated calls.
+	if (LevelSequence && (LastSequenceActor.Get() != LevelSequence || !CachedSequencePlayer))
+	{
+		LastSequenceActor = LevelSequence;
+		CachedSequencePlayer = LevelSequence->GetSequencePlayer();
+		if (CachedSequencePlayer)
+		{
+			CachedSequencePlayer->SetPlaybackPosition(
+				FMovieSceneSequencePlaybackParams(0.0f, EUpdatePositionMethod::Jump));
+		}
+	}
+}
+
+void ALL_TutorialManager::RefreshHUDBindings()
+{
+	BPLLGameHUD = BPPlayerController ? Cast<ALLGame_HUD>(BPPlayerController->GetHUD()) : nullptr;
+	CachedOverlay = BPLLGameHUD ? BPLLGameHUD->PlayerOverlay : nullptr;
+}
+
+void ALL_TutorialManager::BindAdvanceDelegate()
+{
+	if (CachedPlayer && !bAdvanceDelegateBound)
+	{
+		CachedPlayer->OnDialogueAdvance.AddDynamic(this, &ALL_TutorialManager::OnInterationPressed_Event);
+		bAdvanceDelegateBound = true;
+	}
+}
+
+void ALL_TutorialManager::UnbindAdvanceDelegate()
+{
+	if (CachedPlayer && bAdvanceDelegateBound)
+	{
+		CachedPlayer->OnDialogueAdvance.RemoveDynamic(this, &ALL_TutorialManager::OnInterationPressed_Event);
+		bAdvanceDelegateBound = false;
+	}
+}
+
+void ALL_TutorialManager::BindDialogueEndDelegate()
+{
+	if (BPPlayerController && !bDialogueEndDelegateBound)
+	{
+		BPPlayerController->OnDialogueLinesOver.AddDynamic(this, &ALL_TutorialManager::DialogueEnded);
+		bDialogueEndDelegateBound = true;
+	}
+}
+
+void ALL_TutorialManager::UnbindDialogueEndDelegate()
+{
+	if (BPPlayerController && bDialogueEndDelegateBound)
+	{
+		BPPlayerController->OnDialogueLinesOver.RemoveDynamic(this, &ALL_TutorialManager::DialogueEnded);
+		bDialogueEndDelegateBound = false;
+	}
+}
 
 void ALL_TutorialManager::ShowDialogue(int32 Num, bool Pause, bool ShoulPlayAfterClose, bool KeepDialogue) {}
-void ALL_TutorialManager::ShowNextDialogue(bool PauseTimeLine, bool bShouldPlayAfterClose, bool KeepDialoguePanel, bool bPlayerCanMove) {}
+void ALL_TutorialManager::ShowNextDialogue(bool PauseTimeLine, bool bShouldPlayAfterClose, bool KeepDialoguePanel, bool bPlayerCanMove)
+{
+	ResolveSequence();
+}
 void ALL_TutorialManager::CloseDialogue(bool CanMove, bool CloseDialogueWindow) {}
 void ALL_TutorialManager::ShowPanel(int32 Num) {}
 void ALL_TutorialManager::CloseTutorialPanel() {}
 void ALL_TutorialManager::InstructionHighlight(const FText& TextToShow, bool RemoveByTimer) {}
 void ALL_TutorialManager::StopMovement(bool Stop) {}
-void ALL_TutorialManager::PauseSequence() {}
-void ALL_TutorialManager::PlaySequence(float Time, bool Seconds, bool ShouldPlay) {}
+void ALL_TutorialManager::PauseSequence()
+{
+	ResolveSequence();
+}
+void ALL_TutorialManager::PlaySequence(float Time, bool Seconds, bool ShouldPlay)
+{
+	ResolveSequence();
+}
 void ALL_TutorialManager::OnInterationPressed_Event() {}
 void ALL_TutorialManager::DialogueEnded() {}

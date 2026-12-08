@@ -133,6 +133,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ULL_PlayerOverlay> CachedOverlay;
 
+	// Tracks the actor used for the current CachedSequencePlayer so a child
+	// Blueprint assigning LevelSequence in its own BeginPlay re-resolves it.
+	TWeakObjectPtr<ALevelSequenceActor> LastSequenceActor;
+
 	bool bDialogueEndDelegateBound = false;
 	bool bAdvanceDelegateBound = false;
 
