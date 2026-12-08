@@ -9,7 +9,7 @@ public class LittleLights : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" ,"AIModule","GameplayTasks","UMG" , "XMPP", "GameplayTags","NavigationSystem","LevelSequence", "EnhancedInput"});
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" ,"AIModule","GameplayTasks","UMG" , "XMPP", "GameplayTags","NavigationSystem","LevelSequence", "EnhancedInput", "MovieScene", "CommonUI"});
 		
 
 		// Uncomment if you are using Slate UI
