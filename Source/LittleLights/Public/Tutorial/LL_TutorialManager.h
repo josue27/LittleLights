@@ -43,8 +43,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LL Tutorial|Sequence")
 	TObjectPtr<ALevelSequenceActor> LevelSequence;
 
-	UPROPERTY(BlueprintReadOnly, Category = "LL Tutorial|UI")
-	TObjectPtr<UUserWidget> TutorialWBP;
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "LL Tutorial|UI")
+	TObjectPtr<UUserWidget> TutorialWidgetInstance;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "LL Tutorial|UI")
 	TSubclassOf<UUserWidget> TutorialWidgetClass;
@@ -71,17 +71,16 @@ public:
 	bool PlayerCanMove = true;
 
 	UPROPERTY(BlueprintReadWrite, Category = "LL Tutorial|Dialogue")
-	bool ShouldPlayAfterClose = true;
+	bool bShouldPlayAfterClose = true;
 
 	UPROPERTY(BlueprintReadWrite, Category = "LL Tutorial|UI")
 	bool TutorialPanelActive = false;
 
-	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Dialogue")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "LL Tutorial|Dialogue")
 	void ShowDialogue(int32 Num = 0, bool Pause = true, bool ShoulPlayAfterClose = true, bool KeepDialogue = false);
 
-	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Dialogue")
-	void ShowNextDialogue(bool PauseTimeLine = true,
-	                      UPARAM(DisplayName = "ShouldPlayAfterClose") bool bShouldPlayAfterClose = true,
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "LL Tutorial|Dialogue")
+	void ShowNextDialogue(bool PauseTimeLine = true, bool ShouldPlayAfterClose = true,
 	                      bool KeepDialoguePanel = false,
 	                      UPARAM(DisplayName = "Player Can Move") bool bPlayerCanMove = true);
 
@@ -89,7 +88,7 @@ public:
 	void CloseDialogue(bool CanMove = true,
 	                   UPARAM(DisplayName = "CloseDialogue") bool CloseDialogueWindow = true);
 
-	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|UI")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "LL Tutorial|UI")
 	void ShowPanel(int32 Num = 0);
 
 	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|UI")
@@ -101,10 +100,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "LL Tutorial")
 	void StopMovement(bool Stop);
 
-	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Sequence")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "LL Tutorial|Sequence")
 	void PauseSequence();
 
-	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Sequence")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "LL Tutorial|Sequence")
 	void PlaySequence(float Time = 0.0f, bool Seconds = false, bool ShouldPlay = false);
 
 	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Dialogue")
@@ -144,6 +143,7 @@ private:
 	void LoadDialogue();
 	void ResolveSequence();
 	void RefreshHUDBindings();
+	void SetTutorialWidgetOnBlueprint(UUserWidget* Widget);
 	void BindAdvanceDelegate();
 	void UnbindAdvanceDelegate();
 	void BindDialogueEndDelegate();

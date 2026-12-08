@@ -7,6 +7,7 @@
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
 #include "MovieSceneSequencePlayer.h"
+#include "UObject/UnrealType.h"
 
 #include "LLGameManager.h"
 #include "LLGame_HUD.h"
@@ -40,10 +41,11 @@ void ALL_TutorialManager::BeginPlay()
 
 	if (TutorialWidgetClass && BPPlayerController)
 	{
-		TutorialWBP = CreateWidget<UUserWidget>(BPPlayerController, TutorialWidgetClass);
-		if (TutorialWBP)
+		TutorialWidgetInstance = CreateWidget<UUserWidget>(BPPlayerController, TutorialWidgetClass);
+		if (TutorialWidgetInstance)
 		{
-			TutorialWBP->AddToViewport();
+			TutorialWidgetInstance->AddToViewport();
+			SetTutorialWidgetOnBlueprint(TutorialWidgetInstance);
 		}
 	}
 	else
@@ -163,6 +165,16 @@ void ALL_TutorialManager::RefreshHUDBindings()
 	CachedOverlay = BPLLGameHUD ? BPLLGameHUD->PlayerOverlay : nullptr;
 }
 
+void ALL_TutorialManager::SetTutorialWidgetOnBlueprint(UUserWidget* Widget)
+{
+	// Blueprint children still use the concrete WBP_TutorialContainer_C variable;
+	// keep it in the Blueprint and publish the created widget without a BP hook.
+	if (FObjectProperty* WidgetProperty = FindFProperty<FObjectProperty>(GetClass(), TEXT("TutorialWBP")))
+	{
+		WidgetProperty->SetObjectPropertyValue_InContainer(this, Widget);
+	}
+}
+
 void ALL_TutorialManager::BindAdvanceDelegate()
 {
 	if (CachedPlayer && !bAdvanceDelegateBound)
@@ -199,13 +211,13 @@ void ALL_TutorialManager::UnbindDialogueEndDelegate()
 	}
 }
 
-void ALL_TutorialManager::ShowDialogue(int32 Num, bool Pause, bool ShoulPlayAfterClose, bool KeepDialogue)
+void ALL_TutorialManager::ShowDialogue_Implementation(int32 Num, bool Pause, bool ShoulPlayAfterClose, bool KeepDialogue)
 {
 	InDialogue = Num;
 	ShowNextDialogue(Pause, ShoulPlayAfterClose, KeepDialogue, true);
 }
 
-void ALL_TutorialManager::ShowNextDialogue(bool PauseTimeLine, bool bShouldPlayAfterClose, bool KeepDialoguePanel, bool bPlayerCanMove)
+void ALL_TutorialManager::ShowNextDialogue_Implementation(bool PauseTimeLine, bool ShouldPlayAfterClose, bool KeepDialoguePanel, bool bPlayerCanMove)
 {
 	if (!BPPlayerController || !CachedPlayer)
 	{
@@ -219,7 +231,7 @@ void ALL_TutorialManager::ShowNextDialogue(bool PauseTimeLine, bool bShouldPlayA
 		return;
 	}
 
-	ShouldPlayAfterClose = bShouldPlayAfterClose;
+	bShouldPlayAfterClose = ShouldPlayAfterClose;
 	KeepDialogueWindow = KeepDialoguePanel;
 	PlayerCanMove = bPlayerCanMove;
 
@@ -274,7 +286,7 @@ void ALL_TutorialManager::CloseDialogue(bool CanMove, bool CloseDialogueWindow)
 
 	UnbindDialogueEndDelegate();
 }
-void ALL_TutorialManager::ShowPanel(int32 Num)
+void ALL_TutorialManager::ShowPanel_Implementation(int32 Num)
 {
 	TutorialPanelActive = true;
 	PlayerCanMove = false;
@@ -323,7 +335,7 @@ void ALL_TutorialManager::StopMovement(bool Stop)
 	}
 }
 
-void ALL_TutorialManager::PauseSequence()
+void ALL_TutorialManager::PauseSequence_Implementation()
 {
 	ResolveSequence();
 
@@ -333,7 +345,7 @@ void ALL_TutorialManager::PauseSequence()
 	}
 }
 
-void ALL_TutorialManager::PlaySequence(float Time, bool Seconds, bool ShouldPlay)
+void ALL_TutorialManager::PlaySequence_Implementation(float Time, bool Seconds, bool ShouldPlay)
 {
 	ResolveSequence();
 
@@ -370,7 +382,7 @@ void ALL_TutorialManager::DialogueEnded()
 		CloseTutorialPanel();
 	}
 
-	if (ShouldPlayAfterClose && CachedSequencePlayer)
+	if (bShouldPlayAfterClose && CachedSequencePlayer)
 	{
 		CachedSequencePlayer->Play();
 	}
