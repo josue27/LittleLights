@@ -183,12 +183,81 @@ void ALL_TutorialManager::UnbindDialogueEndDelegate()
 	}
 }
 
-void ALL_TutorialManager::ShowDialogue(int32 Num, bool Pause, bool ShoulPlayAfterClose, bool KeepDialogue) {}
+void ALL_TutorialManager::ShowDialogue(int32 Num, bool Pause, bool ShoulPlayAfterClose, bool KeepDialogue)
+{
+	InDialogue = Num;
+	ShowNextDialogue(Pause, ShoulPlayAfterClose, KeepDialogue, true);
+}
+
 void ALL_TutorialManager::ShowNextDialogue(bool PauseTimeLine, bool bShouldPlayAfterClose, bool KeepDialoguePanel, bool bPlayerCanMove)
 {
+	if (!BPPlayerController || !CachedPlayer)
+	{
+		InitializeReferences();
+		BindAdvanceDelegate();
+	}
+
+	if (!BPPlayerController)
+	{
+		UE_LOG(LogTutorialManager, Warning, TEXT("ShowNextDialogue: player controller missing"));
+		return;
+	}
+
+	ShouldPlayAfterClose = bShouldPlayAfterClose;
+	KeepDialogueWindow = KeepDialoguePanel;
+	PlayerCanMove = bPlayerCanMove;
+
 	ResolveSequence();
+
+	if (PauseTimeLine)
+	{
+		PauseSequence();
+	}
+
+	if (CachedPlayer)
+	{
+		CachedPlayer->StopCharacter();
+	}
+
+	if (!DialogueLines.IsValidIndex(InDialogue))
+	{
+		UE_LOG(LogTutorialManager, Warning, TEXT("NO DIALOGUE FOUND"));
+		return;
+	}
+
+	BPPlayerController->ShowDialogue(DialogueLines[InDialogue], true);
+	DialogueActivated = true;
+	BindDialogueEndDelegate();
+
+	if (CachedPlayer)
+	{
+		CachedPlayer->StopCharacter();
+	}
+
+	UE_LOG(LogTutorialManager, Log, TEXT("DialogueDisplaying %d"), InDialogue);
 }
-void ALL_TutorialManager::CloseDialogue(bool CanMove, bool CloseDialogueWindow) {}
+
+void ALL_TutorialManager::CloseDialogue(bool CanMove, bool CloseDialogueWindow)
+{
+	if (CachedPlayer && CanMove)
+	{
+		CachedPlayer->ContinueMovement();
+	}
+
+	if (BPPlayerController)
+	{
+		BPPlayerController->ShowDialogue(FLL_DialogueLineStruct(), false);
+	}
+
+	DialogueActivated = false;
+
+	if (CloseDialogueWindow && BPPlayerController)
+	{
+		BPPlayerController->ChangeToGameInput();
+	}
+
+	UnbindDialogueEndDelegate();
+}
 void ALL_TutorialManager::ShowPanel(int32 Num) {}
 void ALL_TutorialManager::CloseTutorialPanel() {}
 void ALL_TutorialManager::InstructionHighlight(const FText& TextToShow, bool RemoveByTimer) {}
@@ -202,4 +271,30 @@ void ALL_TutorialManager::PlaySequence(float Time, bool Seconds, bool ShouldPlay
 	ResolveSequence();
 }
 void ALL_TutorialManager::OnInterationPressed_Event() {}
-void ALL_TutorialManager::DialogueEnded() {}
+void ALL_TutorialManager::DialogueEnded()
+{
+	DialogueActivated = false;
+
+	if (TutorialPanelActive)
+	{
+		CloseTutorialPanel();
+	}
+
+	if (ShouldPlayAfterClose && CachedSequencePlayer)
+	{
+		CachedSequencePlayer->Play();
+	}
+
+	if (!KeepDialogueWindow)
+	{
+		CloseDialogue(PlayerCanMove, true);
+	}
+	else
+	{
+		if (CachedPlayer && PlayerCanMove)
+		{
+			CachedPlayer->ContinueMovement();
+		}
+		UnbindDialogueEndDelegate();
+	}
+}

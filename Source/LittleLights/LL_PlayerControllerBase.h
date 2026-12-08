@@ -40,15 +40,9 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Player Controller")
 	void DisableAllInput();
 
-	UFUNCTION(BlueprintCallable, Category="Player Controller")
-	void ChangeToGameInput();
-
-	UFUNCTION(BlueprintCallable, Category="Player Controller")
-	void ChangeToUIInput();
-
 	UFUNCTION(BlueprintCallable,Category="Player Controller")
 	void TogglePauseMenu(const FInputActionValue& Value);
-	
+
 	virtual void SetupInputComponent() override;
 
 	UFUNCTION(BlueprintCallable, Category = " LL | Player Controller")
@@ -63,6 +57,12 @@ protected:
 	UPROPERTY()
 		ULL_ArrowInputWidget* ArrowWidgetInstance = nullptr;
 public:
+	UFUNCTION(BlueprintCallable, Category="Player Controller")
+	void ChangeToGameInput();
+
+	UFUNCTION(BlueprintCallable, Category="Player Controller")
+	void ChangeToUIInput();
+
 	UPROPERTY(EditAnywhere,BlueprintReadWrite)
 	bool UsingGamePad;
 
