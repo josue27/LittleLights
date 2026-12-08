@@ -80,7 +80,8 @@ public:
 	void ShowDialogue(int32 Num = 0, bool Pause = true, bool ShoulPlayAfterClose = true, bool KeepDialogue = false);
 
 	UFUNCTION(BlueprintCallable, Category = "LL Tutorial|Dialogue")
-	void ShowNextDialogue(bool PauseTimeLine = true, bool bShouldPlayAfterClose = true,
+	void ShowNextDialogue(bool PauseTimeLine = true,
+	                      UPARAM(DisplayName = "ShouldPlayAfterClose") bool bShouldPlayAfterClose = true,
 	                      bool KeepDialoguePanel = false,
 	                      UPARAM(DisplayName = "Player Can Move") bool bPlayerCanMove = true);
 
