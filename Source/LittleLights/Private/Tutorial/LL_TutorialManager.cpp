@@ -61,6 +61,22 @@ void ALL_TutorialManager::BeginPlay()
 void ALL_TutorialManager::Tick(float DeltaSeconds)
 {
 	ResolveSequence();
+
+	if (!BPLLGameHUD)
+	{
+		RefreshHUDBindings();
+	}
+
+	if (!CachedOverlay && BPLLGameHUD)
+	{
+		CachedOverlay = BPLLGameHUD->PlayerOverlay;
+	}
+
+	if (CachedOverlay && CachedSequencePlayer)
+	{
+		CachedOverlay->SetSequenceTimer(static_cast<float>(CachedSequencePlayer->GetCurrentTime().AsSeconds()));
+	}
+
 	Super::Tick(DeltaSeconds);
 }
 
@@ -258,19 +274,93 @@ void ALL_TutorialManager::CloseDialogue(bool CanMove, bool CloseDialogueWindow)
 
 	UnbindDialogueEndDelegate();
 }
-void ALL_TutorialManager::ShowPanel(int32 Num) {}
-void ALL_TutorialManager::CloseTutorialPanel() {}
-void ALL_TutorialManager::InstructionHighlight(const FText& TextToShow, bool RemoveByTimer) {}
-void ALL_TutorialManager::StopMovement(bool Stop) {}
+void ALL_TutorialManager::ShowPanel(int32 Num)
+{
+	TutorialPanelActive = true;
+	PlayerCanMove = false;
+
+	if (CachedPlayer)
+	{
+		CachedPlayer->StopCharacter();
+		CachedPlayer->DisableInteraction(true);
+	}
+}
+
+void ALL_TutorialManager::CloseTutorialPanel()
+{
+	RemoveTutorialPanelFromStack();
+	TutorialPanelActive = false;
+	PlayerCanMove = true;
+
+	if (CachedPlayer)
+	{
+		CachedPlayer->ContinueMovement();
+		CachedPlayer->DisableInteraction(false);
+	}
+}
+
+void ALL_TutorialManager::InstructionHighlight(const FText& TextToShow, bool RemoveByTimer)
+{
+	PushTutorialPanelToStack(TextToShow, RemoveByTimer);
+}
+
+void ALL_TutorialManager::StopMovement(bool Stop)
+{
+	PlayerCanMove = !Stop;
+
+	if (!CachedPlayer)
+	{
+		return;
+	}
+
+	if (Stop)
+	{
+		CachedPlayer->StopCharacter();
+	}
+	else
+	{
+		CachedPlayer->ContinueMovement();
+	}
+}
+
 void ALL_TutorialManager::PauseSequence()
 {
 	ResolveSequence();
+
+	if (CachedSequencePlayer)
+	{
+		CachedSequencePlayer->Pause();
+	}
 }
+
 void ALL_TutorialManager::PlaySequence(float Time, bool Seconds, bool ShouldPlay)
 {
 	ResolveSequence();
+
+	if (!CachedSequencePlayer)
+	{
+		return;
+	}
+
+	if (Seconds)
+	{
+		CachedSequencePlayer->SetPlaybackPosition(
+			FMovieSceneSequencePlaybackParams(Time, EUpdatePositionMethod::Jump));
+	}
+
+	if (ShouldPlay)
+	{
+		CachedSequencePlayer->Play();
+	}
 }
-void ALL_TutorialManager::OnInterationPressed_Event() {}
+
+void ALL_TutorialManager::OnInterationPressed_Event()
+{
+	if (DialogueActivated && BPPlayerController)
+	{
+		BPPlayerController->ShowNextDialogue();
+	}
+}
 void ALL_TutorialManager::DialogueEnded()
 {
 	DialogueActivated = false;
