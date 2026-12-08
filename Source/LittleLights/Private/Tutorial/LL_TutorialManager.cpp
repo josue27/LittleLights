@@ -38,22 +38,7 @@ void ALL_TutorialManager::BeginPlay()
 	}
 
 	LoadDialogue();
-
-	if (TutorialWidgetClass && BPPlayerController)
-	{
-		TutorialWidgetInstance = CreateWidget<UUserWidget>(BPPlayerController, TutorialWidgetClass);
-		if (TutorialWidgetInstance)
-		{
-			TutorialWidgetInstance->AddToViewport();
-			SetTutorialWidgetOnBlueprint(TutorialWidgetInstance);
-		}
-	}
-	else
-	{
-		UE_LOG(LogTutorialManager, Warning,
-			TEXT("TutorialWBP not created: TutorialWidgetClass or BPPlayerController missing"));
-	}
-
+	EnsureTutorialWidget();
 	ResolveSequence();
 	RefreshHUDBindings();
 
@@ -62,6 +47,15 @@ void ALL_TutorialManager::BeginPlay()
 
 void ALL_TutorialManager::Tick(float DeltaSeconds)
 {
+	// The player controller may spawn after this actor's BeginPlay; retry the
+	// references and the tutorial container until both are available.
+	if (!BPPlayerController)
+	{
+		InitializeReferences();
+		RefreshHUDBindings();
+	}
+
+	EnsureTutorialWidget();
 	ResolveSequence();
 
 	if (!BPLLGameHUD)
@@ -165,6 +159,21 @@ void ALL_TutorialManager::RefreshHUDBindings()
 	CachedOverlay = BPLLGameHUD ? BPLLGameHUD->PlayerOverlay : nullptr;
 }
 
+void ALL_TutorialManager::EnsureTutorialWidget()
+{
+	if (TutorialWidgetInstance || !TutorialWidgetClass || !BPPlayerController)
+	{
+		return;
+	}
+
+	TutorialWidgetInstance = CreateWidget<UUserWidget>(BPPlayerController, TutorialWidgetClass);
+	if (TutorialWidgetInstance)
+	{
+		TutorialWidgetInstance->AddToViewport();
+		SetTutorialWidgetOnBlueprint(TutorialWidgetInstance);
+	}
+}
+
 void ALL_TutorialManager::SetTutorialWidgetOnBlueprint(UUserWidget* Widget)
 {
 	// Blueprint children still use the concrete WBP_TutorialContainer_C variable;
@@ -235,6 +244,7 @@ void ALL_TutorialManager::ShowNextDialogue_Implementation(bool PauseTimeLine, bo
 	KeepDialogueWindow = KeepDialoguePanel;
 	PlayerCanMove = bPlayerCanMove;
 
+	EnsureTutorialWidget();
 	ResolveSequence();
 
 	if (PauseTimeLine)
@@ -313,6 +323,7 @@ void ALL_TutorialManager::CloseTutorialPanel()
 
 void ALL_TutorialManager::InstructionHighlight(const FText& TextToShow, bool RemoveByTimer)
 {
+	EnsureTutorialWidget();
 	PushTutorialPanelToStack(TextToShow, RemoveByTimer);
 }
 

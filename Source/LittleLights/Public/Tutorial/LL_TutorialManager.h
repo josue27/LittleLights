@@ -143,6 +143,7 @@ private:
 	void LoadDialogue();
 	void ResolveSequence();
 	void RefreshHUDBindings();
+	void EnsureTutorialWidget();
 	void SetTutorialWidgetOnBlueprint(UUserWidget* Widget);
 	void BindAdvanceDelegate();
 	void UnbindAdvanceDelegate();
