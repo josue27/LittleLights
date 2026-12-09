@@ -1,9 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DialogueSystem/LL_DialogueComponent.h"
+#include "Engine/Classes/GameFramework/Actor.h"
 #include "GameFramework/Actor.h"
 #include "SaveSystem/FLLGameSaveData.h"
-#include "DialogueSystem/LL_DialogueComponent.h"
 #include "LL_TutorialManager.generated.h"
 
 class ALevelSequenceActor;

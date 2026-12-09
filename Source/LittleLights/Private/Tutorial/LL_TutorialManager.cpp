@@ -107,6 +107,7 @@ void ALL_TutorialManager::LoadDialogue()
 	}
 
 	for (const FName& RowName : DialoguesDT->GetRowNames())
+	for (const FName& RowName : DialoguesDT->GetRowNames())
 	{
 		if (const FLL_Dialogue* Row = DialoguesDT->FindRow<FLL_Dialogue>(RowName, TEXT("LL_TutorialManager"), false))
 		{
@@ -271,7 +272,7 @@ void ALL_TutorialManager::ShowNextDialogue_Implementation(bool PauseTimeLine, bo
 	{
 		CachedPlayer->StopCharacter();
 	}
-
+	InDialogue++;
 	UE_LOG(LogTutorialManager, Log, TEXT("DialogueDisplaying %d"), InDialogue);
 }
 
@@ -379,6 +380,11 @@ void ALL_TutorialManager::PlaySequence_Implementation(float Time, bool Seconds, 
 
 void ALL_TutorialManager::OnInterationPressed_Event()
 {
+	if (TutorialPanelActive)                                                                                                                                                                                                                                                                                                                                                                                                   
+	{                                                                                                                                                                                                                                                                                                                                                                                                                          
+		CloseTutorialPanel();                                                                                                                                                                                                                                                                                                                                                                                                  
+		return;                                                                                                                                                                                                                                                                                                                                                                                                                
+	}     
 	if (DialogueActivated && BPPlayerController)
 	{
 		BPPlayerController->ShowNextDialogue();
