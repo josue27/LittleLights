@@ -1,4 +1,5 @@
 #include "GameThreadExecutor.h"
+#include "MCPWireContract.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/ThreadSafeCounter.h"
 #include "Containers/Ticker.h"
@@ -100,9 +101,7 @@ namespace
 		// nothing else can clear.
 		if (!GEditor && !bModalSafe)
 		{
-			TSharedPtr<FJsonObject> ErrorObject = MakeShared<FJsonObject>();
-			ErrorObject->SetStringField(TEXT("error"), TEXT("Editor world not ready yet. Retry in a moment."));
-			Result = MakeShared<FJsonValueObject>(ErrorObject);
+			Result = FMCPGameThreadExecutor::MakeExecutorError(TEXT("not_ready"), TEXT("Editor world not ready yet. Retry in a moment."));
 		}
 		else
 		{
@@ -185,6 +184,15 @@ void FMCPGameThreadExecutor::DrainModalSafeQueue()
 	}
 }
 
+TSharedPtr<FJsonValue> FMCPGameThreadExecutor::MakeExecutorError(const TCHAR* Reason, const TCHAR* Message)
+{
+	TSharedPtr<FJsonObject> ErrorObject = MakeShared<FJsonObject>();
+	ErrorObject->SetBoolField(TEXT("success"), false);
+	ErrorObject->SetStringField(TEXT("error"), Message);
+	ErrorObject->SetStringField(TEXT("reason"), Reason);
+	return MakeShared<FJsonValueObject>(ErrorObject);
+}
+
 TSharedPtr<FJsonValue> FMCPGameThreadExecutor::ExecuteOnGameThread(FHandlerFunction Handler, const TSharedPtr<FJsonObject>& Params, float TimeoutSeconds, bool bModalSafe)
 {
 	// #968: the readiness gate does not apply to the handlers whose job is to
@@ -200,9 +208,7 @@ TSharedPtr<FJsonValue> FMCPGameThreadExecutor::ExecuteOnGameThread(FHandlerFunct
 	// Slate and touch nothing that startup has yet to build, so they run.
 	if (!bEditorReady && !bModalSafe)
 	{
-		TSharedPtr<FJsonObject> ErrorObject = MakeShared<FJsonObject>();
-		ErrorObject->SetStringField(TEXT("error"), TEXT("Editor is still initializing. Please wait and retry."));
-		return MakeShared<FJsonValueObject>(ErrorObject);
+		return MakeExecutorError(TEXT("not_ready"), TEXT("Editor is still initializing. Please wait and retry."));
 	}
 
 	if (IsGameThread())
@@ -288,11 +294,22 @@ TSharedPtr<FJsonValue> FMCPGameThreadExecutor::ExecuteOnGameThread(FHandlerFunct
 
 	if (!bCompleted)
 	{
-		TSharedPtr<FJsonObject> ErrorObject = MakeShared<FJsonObject>();
-		ErrorObject->SetStringField(TEXT("error"), bShuttingDown
-			? TEXT("Editor is shutting down; the request was not run.")
-			: TEXT("Handler execution timed out"));
-		return MakeShared<FJsonValueObject>(ErrorObject);
+		if (bShuttingDown)
+		{
+			return MakeExecutorError(TEXT("shutting_down"), TEXT("Editor is shutting down; the request was not run."));
+		}
+		// A runner that claimed the work is running it and cannot be stopped; one
+		// that has not will now skip it, since bAbandoned is set.
+		const bool bStarted = State->Claimed.GetValue() != 0;
+		const double Ceiling = UEMCPWire::MaxRequestTimeoutSeconds;
+		const FString Message = bStarted
+			? FString::Printf(TEXT("Handler execution timed out after %.0fs. It started on the game thread and may still complete, so read the state back before retrying. Raise the budget with timeoutMs (capped at %.0fs), or split the work into smaller calls."), TimeoutSeconds, Ceiling)
+			: FString::Printf(TEXT("Handler execution timed out after %.0fs before the game thread reached it, so it did not run. The editor was busy (engineState says with what); retry, or raise the budget with timeoutMs (capped at %.0fs)."), TimeoutSeconds, Ceiling);
+		TSharedPtr<FJsonValue> Error = MakeExecutorError(TEXT("timeout"), *Message);
+		Error->AsObject()->SetBoolField(TEXT("started"), bStarted);
+		Error->AsObject()->SetBoolField(TEXT("mayStillComplete"), bStarted);
+		Error->AsObject()->SetNumberField(TEXT("budgetSeconds"), TimeoutSeconds);
+		return Error;
 	}
 
 	return State->Result;

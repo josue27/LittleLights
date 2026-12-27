@@ -12,7 +12,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "HandlerRegistry.h"
-#include "Handlers/MaterialHandlers.h"
+#include "Handlers/Material/MaterialHandlers.h"
 #include "Misc/AutomationTest.h"
 #include "UObject/Class.h"
 #include "Engine/EngineTypes.h"
@@ -40,13 +40,6 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FMaterialBuildRegistrationTest::RunTest(const FString& Parameters)
 {
-	// The engine's own asset loader logs an Error every time it is asked for a
-	// path that names nothing, and the automation framework fails a test on any
-	// unexpected Error. Asserting what a deliberate miss reports therefore
-	// failed the test doing the asserting. Declared the way SequencerHandlerTests
-	// declares it; count 0 means it must occur, so a test that stops
-	// provoking it fails.
-	AddExpectedError(TEXT("LoadAsset failed"), EAutomationExpectedErrorFlags::Contains, 0);
 
 	FMCPHandlerRegistry Registry;
 	FMaterialHandlers::RegisterHandlers(Registry);
@@ -185,13 +178,6 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FMaterialInstanceReadRegistrationTest::RunTest(const FString& Parameters)
 {
-	// The engine's own asset loader logs an Error every time it is asked for a
-	// path that names nothing, and the automation framework fails a test on any
-	// unexpected Error. Asserting what a deliberate miss reports therefore
-	// failed the test doing the asserting. Declared the way SequencerHandlerTests
-	// declares it; count 0 means it must occur, so a test that stops
-	// provoking it fails.
-	AddExpectedError(TEXT("LoadAsset failed"), EAutomationExpectedErrorFlags::Contains, 0);
 
 	FMCPHandlerRegistry Registry;
 	FMaterialHandlers::RegisterHandlers(Registry);
@@ -212,9 +198,11 @@ bool FMaterialInstanceReadRegistrationTest::RunTest(const FString& Parameters)
 			if (TSharedPtr<FJsonObject> Response = MaterialTestsRunHandler(Registry, Method, Request))
 			{
 				TestFalse(FString::Printf(TEXT("%s rejects a missing asset"), Method), Response->GetBoolField(TEXT("success")));
+				// A missing asset is reported as not found, by the path asked for, from the
+				// shared resolver that tries every asset in the package (#1183).
 				TestTrue(
-					FString::Printf(TEXT("%s says both kinds were tried"), Method),
-					Response->GetStringField(TEXT("error")).Contains(TEXT("material instance")));
+					FString::Printf(TEXT("%s names the missing asset"), Method),
+					Response->GetStringField(TEXT("error")).Contains(TEXT("not found: '/Game/UEMCPTests/DoesNotExist_UEMCP'")));
 			}
 			else
 			{

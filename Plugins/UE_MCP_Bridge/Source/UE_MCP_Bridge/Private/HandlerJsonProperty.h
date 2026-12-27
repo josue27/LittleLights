@@ -10,11 +10,16 @@
 #include "UObject/UnrealType.h"
 #include "UObject/PropertyPortFlags.h"
 #include "UObject/SoftObjectPtr.h"
+#include "Misc/PackageName.h"
 #include "MCPEngineCompat.h"
+#include "HandlerUtils.h"
 #include "GameplayTagContainer.h"
 #include "GameplayTagsManager.h"
+#include "InputActionValue.h"
 #include "Engine/Blueprint.h"
 #include "HandlerPropertyText.h"
+#include "HandlerClassResolve.h"
+#include "HandlerPropertyPath.h"
 
 // Shared recursive JSON→FProperty setter. Originally written for PCG
 // set_pcg_node_settings (#149); also used by set_component_property on
@@ -25,6 +30,111 @@
 namespace MCPJsonProperty
 {
 	inline bool SetJsonOnProperty(FProperty* Prop, void* ValueAddr, const TSharedPtr<FJsonValue>& InValue, FString& OutError);
+
+	// The object that owns the value being written, for the one write that
+	// needs it: creating an instanced subobject, which must be outered to it.
+	// Set by SetJsonOnPropertyWithOwner; null for every other caller.
+	inline UObject*& CurrentWriteOwner()
+	{
+		static thread_local UObject* Owner = nullptr;
+		return Owner;
+	}
+
+	struct FWriteOwnerScope
+	{
+		UObject* Previous;
+		explicit FWriteOwnerScope(UObject* Owner) : Previous(CurrentWriteOwner()) { CurrentWriteOwner() = Owner; }
+		~FWriteOwnerScope() { CurrentWriteOwner() = Previous; }
+	};
+
+	/** SetJsonOnProperty for a value Owner holds, so an Instanced or
+	 *  EditInlineNew property can take {instanceClass, properties}. */
+	inline bool SetJsonOnPropertyWithOwner(FProperty* Prop, void* ValueAddr, const TSharedPtr<FJsonValue>& InValue, UObject* Owner, FString& OutError)
+	{
+		FWriteOwnerScope Scope(Owner);
+		return SetJsonOnProperty(Prop, ValueAddr, InValue, OutError);
+	}
+
+	/** A struct or class member by its name, its display name (UserDefinedStruct
+	 *  members), or the Python spelling: snake_case, and a bool without its b
+	 *  prefix (display_name, in_cycle). Exact matches win. */
+	inline FProperty* FindMemberProperty(const UStruct* Struct, const FString& Name)
+	{
+		if (!Struct) return nullptr;
+		if (FProperty* Exact = Struct->FindPropertyByName(FName(*Name))) return Exact;
+		auto Fold = [](const FString& In) { return In.Replace(TEXT("_"), TEXT("")).ToLower(); };
+		const FString Wanted = Fold(Name);
+		FProperty* Loose = nullptr;
+		for (TFieldIterator<FProperty> It(Struct); It; ++It)
+		{
+			if (It->GetAuthoredName().Equals(Name, ESearchCase::IgnoreCase)) return *It;
+			if (Loose) continue;
+			const FString Authored = Fold(It->GetAuthoredName());
+			const bool bBool = It->IsA<FBoolProperty>();
+			if (Authored == Wanted || (bBool && Authored == TEXT("b") + Wanted)) Loose = *It;
+		}
+		return Loose;
+	}
+
+	// {instanceClass, properties} on an Instanced / EditInlineNew object
+	// property: a new object of that class outered to the owning object, its
+	// fields set from properties, then assigned.
+	inline bool SetInstancedSubobject(FObjectProperty* ObjProp, void* ValueAddr, const TSharedPtr<FJsonObject>& Spec, FString& OutError)
+	{
+		UClass* Base = ObjProp->PropertyClass;
+		const bool bInstanced = ObjProp->HasAnyPropertyFlags(CPF_InstancedReference | CPF_PersistentInstance)
+			|| (Base && Base->HasAnyClassFlags(CLASS_EditInlineNew));
+		if (!bInstanced)
+		{
+			OutError = FString::Printf(TEXT("'%s' is not an Instanced or EditInlineNew property; pass an object path instead of instanceClass"), *ObjProp->GetName());
+			return false;
+		}
+		UObject* Outer = CurrentWriteOwner();
+		if (!Outer)
+		{
+			OutError = FString::Printf(TEXT("'%s': this action does not know the owning object, so it cannot create an instanced subobject here"), *ObjProp->GetName());
+			return false;
+		}
+
+		const FString ClassName = Spec->GetStringField(TEXT("instanceClass"));
+		UClass* Cls = MCPResolveClassOfType(ClassName, Base ? Base : UObject::StaticClass());
+		if (!Cls)
+		{
+			OutError = FString::Printf(TEXT("instanceClass '%s' does not resolve to a subclass of %s"), *ClassName, Base ? *Base->GetName() : TEXT("Object"));
+			return false;
+		}
+		if (Cls->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
+		{
+			OutError = FString::Printf(TEXT("instanceClass '%s' is abstract or deprecated"), *Cls->GetName());
+			return false;
+		}
+
+		UObject* NewObj = NewObject<UObject>(Outer, Cls, NAME_None, Outer->GetMaskedFlags(RF_PropagateToSubObjects) | RF_Transactional);
+		const TSharedPtr<FJsonObject>* Fields = nullptr;
+		if (Spec->TryGetObjectField(TEXT("properties"), Fields) && Fields)
+		{
+			FWriteOwnerScope Scope(NewObj);
+			for (const auto& Pair : (*Fields)->Values)
+			{
+				FProperty* Field = FindMemberProperty(Cls, FString(*Pair.Key));
+				FString E;
+				if (!Field)
+				{
+					E = FString::Printf(TEXT("%s has no property '%s'"), *Cls->GetName(), *Pair.Key);
+				}
+				else if (SetJsonOnProperty(Field, Field->ContainerPtrToValuePtr<void>(NewObj), Pair.Value, E))
+				{
+					continue;
+				}
+				NewObj->MarkAsGarbage();
+				OutError = FString::Printf(TEXT("%s.%s: %s"), *ObjProp->GetName(), *Pair.Key, *E);
+				return false;
+			}
+		}
+
+		ObjProp->SetObjectPropertyValue(ValueAddr, NewObj);
+		return true;
+	}
 
 	// The reference-property kinds, as one closed answer per property.
 	//
@@ -70,41 +180,21 @@ namespace MCPJsonProperty
 		return ERefKind::NotAReference;
 	}
 
-	// Resolve a class path the way a caller means it, without inventing a
-	// suffix the path did not ask for.
+	// The text that means "this reference points at nothing", in the forms the
+	// engine itself produces and reads.
 	//
-	// #489: a caller naming a Blueprint commonly passes the asset path
-	// (/Game/Foo/BP_GameMode.BP_GameMode) for a class-typed field, and the
-	// generated class is that path plus "_C".
-	// #928: the suffix used to be appended unconditionally on the soft-class
-	// path, so a native /Script/Module.ClassName reference was stored as
-	// /Script/Module.ClassName_C, which names no class at all, and the write
-	// still reported success. The suffix is now only ever used when the path
-	// as written does not name a class and the suffixed form does.
-	inline UClass* ResolveClassPath(const FString& Path)
+	// An empty soft path and a null object or class pointer all export as
+	// "None", which is what UDataTable::GetTableAsJSON writes for an unset
+	// Icon or Class cell, and FSoftObjectPath reads both "None" and "" back as
+	// the empty path. A row exported, edited and written back therefore
+	// carries "None" wherever a reference was never set. The match is
+	// case-sensitive, as it is in FSoftObjectPath: "none" is a path.
+	//
+	// Only meaningful for a property ClassifyReference answers as a
+	// reference. "None" is an ordinary value for a name or a string.
+	inline bool IsEmptyReferenceText(const FString& Text)
 	{
-		if (Path.IsEmpty()) return nullptr;
-
-		if (UClass* Direct = LoadClass<UObject>(nullptr, *Path))
-		{
-			return Direct;
-		}
-		// A native class lives at its /Script/ path and never carries "_C".
-		if (!Path.StartsWith(TEXT("/Script/")) && !Path.EndsWith(TEXT("_C")))
-		{
-			const FString WithSuffix = Path + TEXT("_C");
-			if (UClass* Generated = LoadClass<UObject>(nullptr, *WithSuffix))
-			{
-				return Generated;
-			}
-		}
-		// Last ditch: load the asset as a UBlueprint and take its generated
-		// class. Covers paths written without the .Name object suffix.
-		if (UBlueprint* BP = Cast<UBlueprint>(StaticLoadObject(UBlueprint::StaticClass(), nullptr, *Path)))
-		{
-			return BP->GeneratedClass;
-		}
-		return nullptr;
+		return Text.IsEmpty() || Text.Equals(TEXT("None"), ESearchCase::CaseSensitive);
 	}
 
 	// One (key, value) write for a TMap, in whichever JSON shape the caller
@@ -165,6 +255,132 @@ namespace MCPJsonProperty
 			return false;
 		}
 		return true;
+	}
+
+	// An Enhanced Input value from JSON: true/false is Boolean, a number Axis1D, [x,y] or {x,y} Axis2D,
+	// [x,y,z] or {x,y,z} Axis3D. Object keys may be lower or upper case.
+	inline bool SetInputActionValue(FInputActionValue& Out, const TSharedPtr<FJsonValue>& Value, FString& OutError)
+	{
+		const TCHAR* Shapes = TEXT("FInputActionValue takes true/false, a number, [x,y], [x,y,z], {x,y} or {x,y,z}");
+		if (!Value.IsValid())
+		{
+			OutError = Shapes;
+			return false;
+		}
+		if (Value->Type == EJson::Boolean)
+		{
+			Out = FInputActionValue(Value->AsBool());
+			return true;
+		}
+		if (Value->Type == EJson::Number)
+		{
+			Out = FInputActionValue(static_cast<float>(Value->AsNumber()));
+			return true;
+		}
+
+		double Axes[3] = { 0.0, 0.0, 0.0 };
+		int32 Count = 0;
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		const TSharedPtr<FJsonObject>* Obj = nullptr;
+		if (Value->TryGetArray(Arr) && Arr)
+		{
+			if (Arr->Num() < 1 || Arr->Num() > 3)
+			{
+				OutError = FString::Printf(TEXT("%s; got an array of %d"), Shapes, Arr->Num());
+				return false;
+			}
+			for (int32 i = 0; i < Arr->Num(); ++i)
+			{
+				if (!(*Arr)[i].IsValid() || !(*Arr)[i]->TryGetNumber(Axes[i]))
+				{
+					OutError = FString::Printf(TEXT("%s; element %d is not a number"), Shapes, i);
+					return false;
+				}
+			}
+			Count = Arr->Num();
+		}
+		else if (Value->TryGetObject(Obj) && Obj && Obj->IsValid())
+		{
+			const TCHAR* Lower[3] = { TEXT("x"), TEXT("y"), TEXT("z") };
+			const TCHAR* Upper[3] = { TEXT("X"), TEXT("Y"), TEXT("Z") };
+			for (int32 i = 0; i < 3; ++i)
+			{
+				if ((*Obj)->TryGetNumberField(Lower[i], Axes[i]) || (*Obj)->TryGetNumberField(Upper[i], Axes[i]))
+				{
+					Count = i + 1;
+				}
+			}
+			if (Count == 0)
+			{
+				OutError = FString::Printf(TEXT("%s; the object has no x, y or z"), Shapes);
+				return false;
+			}
+			// {x} alone is a 2D value with y 0, matching how a movement axis is usually written.
+			Count = FMath::Max(Count, 2);
+		}
+		else
+		{
+			OutError = Shapes;
+			return false;
+		}
+
+		switch (Count)
+		{
+		case 1:  Out = FInputActionValue(static_cast<float>(Axes[0])); break;
+		case 2:  Out = FInputActionValue(FVector2D(Axes[0], Axes[1])); break;
+		default: Out = FInputActionValue(FVector(Axes[0], Axes[1], Axes[2])); break;
+		}
+		return true;
+	}
+
+	/** #1909: the tag names in a gameplay tag value written as text. A read hands a
+	 *  tag back as its export text, (TagName="A.B"), and a container as
+	 *  (GameplayTags=((TagName="A.B"),(TagName="C.D"))), so a writer that took only
+	 *  the bare name "A.B" refused the value its own read had just returned. Text
+	 *  with no TagName= in it is one bare name, surrounding quotes dropped. */
+	inline TArray<FString> GameplayTagNamesFromText(const FString& InText)
+	{
+		TArray<FString> Names;
+		FString Text = InText.TrimStartAndEnd();
+		// A container's export text may carry ParentTags after GameplayTags; those
+		// are derived from the explicit tags and are not set.
+		const int32 ParentAt = Text.Find(TEXT("ParentTags"), ESearchCase::IgnoreCase);
+		if (ParentAt != INDEX_NONE) Text.LeftInline(ParentAt);
+
+		static const FString Key = TEXT("TagName=");
+		int32 From = 0;
+		bool bSawKey = false;
+		while (true)
+		{
+			const int32 At = Text.Find(Key, ESearchCase::IgnoreCase, ESearchDir::FromStart, From);
+			if (At == INDEX_NONE) break;
+			bSawKey = true;
+			int32 Pos = At + Key.Len();
+			FString Name;
+			if (Pos < Text.Len() && Text[Pos] == TEXT('"'))
+			{
+				const int32 Close = Text.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Pos + 1);
+				if (Close == INDEX_NONE) { Name = Text.Mid(Pos + 1); From = Text.Len(); }
+				else { Name = Text.Mid(Pos + 1, Close - Pos - 1); From = Close + 1; }
+			}
+			else
+			{
+				int32 End = Pos;
+				while (End < Text.Len() && Text[End] != TEXT(',') && Text[End] != TEXT(')')) ++End;
+				Name = Text.Mid(Pos, End - Pos);
+				From = End;
+			}
+			Name.TrimStartAndEndInline();
+			if (!Name.IsEmpty() && Name != TEXT("None")) Names.Add(Name);
+		}
+		if (!bSawKey)
+		{
+			if (Text.Len() >= 2 && Text.StartsWith(TEXT("\"")) && Text.EndsWith(TEXT("\""))) Text = Text.Mid(1, Text.Len() - 2);
+			Text.TrimStartAndEndInline();
+			// "()" and "(GameplayTags=)" are an empty container's export text.
+			if (!Text.IsEmpty() && Text != TEXT("None") && !Text.StartsWith(TEXT("("))) Names.Add(Text);
+		}
+		return Names;
 	}
 
 	inline bool SetJsonOnPropertyImpl(FProperty* Prop, void* ValueAddr, const TSharedPtr<FJsonValue>& InValue, FString& OutError)
@@ -347,6 +563,12 @@ namespace MCPJsonProperty
 		// Struct: recurse on JSON object fields; otherwise fall through to ImportText
 		if (FStructProperty* StructProp = CastField<FStructProperty>(Prop))
 		{
+			// FInputActionValue keeps its value in an unreflected member, so it has no fields to
+			// fill and ImportText cannot parse it (#1449). The JSON shape picks the value type.
+			if (StructProp->Struct == FInputActionValue::StaticStruct())
+			{
+				return SetInputActionValue(*static_cast<FInputActionValue*>(ValueAddr), Value, OutError);
+			}
 			// #503: FGameplayTag (and FGameplayTagContainer) can't be built
 			// from Python in 5.7 and ImportText("(TagName=\"X\")") is the only
 			// portable path. Coerce a plain string ("X.Y") or array of strings
@@ -365,16 +587,30 @@ namespace MCPJsonProperty
 				{
 					FGameplayTag* TagPtr = static_cast<FGameplayTag*>(ValueAddr);
 					// "None" is what an unset FName prints as, so accept it as
-					// the same "no tag" the empty string means (#820).
-					if (TagStr.IsEmpty() || TagStr == TEXT("None"))
+					// the same "no tag" the empty string means (#820). The
+					// export text a read returns, (TagName="X"), names the
+					// same tag as the bare "X" (#1909).
+					const TArray<FString> Names = GameplayTagNamesFromText(TagStr);
+					if (Names.Num() == 0)
 					{
+						const FString Trimmed = TagStr.TrimStartAndEnd();
+						if (Trimmed.StartsWith(TEXT("(")) && Trimmed != TEXT("()") && !Trimmed.Contains(TEXT("TagName="), ESearchCase::IgnoreCase))
+						{
+							OutError = FString::Printf(TEXT("not a gameplay tag: %s. Pass the tag name (\"A.B\") or the export text a read returns ((TagName=\"A.B\"))."), *TagStr);
+							return false;
+						}
 						*TagPtr = FGameplayTag();
 						return true;
 					}
-					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*TagStr), /*ErrorIfNotFound*/ false);
+					if (Names.Num() > 1)
+					{
+						OutError = FString::Printf(TEXT("a single gameplay tag was given %d tag names: %s"), Names.Num(), *TagStr);
+						return false;
+					}
+					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Names[0]), /*ErrorIfNotFound*/ false);
 					if (!Resolved.IsValid())
 					{
-						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *TagStr);
+						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Names[0]);
 						return false;
 					}
 					*TagPtr = Resolved;
@@ -393,27 +629,38 @@ namespace MCPJsonProperty
 					{
 						FString S;
 						if (!V->TryGetString(S) || S.IsEmpty()) continue;
-						FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*S), false);
-						if (!Resolved.IsValid())
+						// Each element may be a bare name or a tag's export text (#1909).
+						for (const FString& Name : GameplayTagNamesFromText(S))
 						{
-							OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *S);
-							return false;
+							FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Name), false);
+							if (!Resolved.IsValid())
+							{
+								OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Name);
+								return false;
+							}
+							ContainerPtr->AddTag(Resolved);
 						}
-						ContainerPtr->AddTag(Resolved);
 					}
 					return true;
 				}
-				else if (Value->TryGetString(SingleStr) && !SingleStr.IsEmpty())
+				else if (Value->TryGetString(SingleStr))
 				{
-					FGameplayTagContainer* ContainerPtr = static_cast<FGameplayTagContainer*>(ValueAddr);
-					ContainerPtr->Reset();
-					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*SingleStr), false);
-					if (!Resolved.IsValid())
+					// A bare name, or the container's export text a read returns,
+					// (GameplayTags=((TagName="A"),(TagName="B"))) (#1909). An
+					// empty string or an empty container's export text empties it.
+					FGameplayTagContainer Built;
+					for (const FString& Name : GameplayTagNamesFromText(SingleStr))
 					{
-						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *SingleStr);
-						return false;
+						FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Name), false);
+						if (!Resolved.IsValid())
+						{
+							OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Name);
+							return false;
+						}
+						Built.AddTag(Resolved);
 					}
-					ContainerPtr->AddTag(Resolved);
+					FGameplayTagContainer* ContainerPtr = static_cast<FGameplayTagContainer*>(ValueAddr);
+					*ContainerPtr = Built;
 					return true;
 				}
 			}
@@ -423,8 +670,15 @@ namespace MCPJsonProperty
 			{
 				for (const auto& Pair : (*SubObj)->Values)
 				{
-					FProperty* SubProp = StructProp->Struct->FindPropertyByName(FName(*Pair.Key));
-					if (!SubProp) { OutError = FString::Printf(TEXT("struct field '%s' not found"), *Pair.Key); return false; }
+					FProperty* SubProp = FindMemberProperty(StructProp->Struct, FString(*Pair.Key));
+					if (!SubProp)
+					{
+						TArray<FString> Fields;
+						for (TFieldIterator<FProperty> It(StructProp->Struct); It; ++It) Fields.Add(It->GetAuthoredName());
+						OutError = FString::Printf(TEXT("struct %s has no field '%s'. Fields: [%s]"),
+							*StructProp->Struct->GetName(), *Pair.Key, *FString::Join(Fields, TEXT(", ")));
+						return false;
+					}
 					void* SubAddr = SubProp->ContainerPtrToValuePtr<void>(ValueAddr);
 					FString E;
 					if (!SetJsonOnProperty(SubProp, SubAddr, Pair.Value, E))
@@ -433,6 +687,23 @@ namespace MCPJsonProperty
 					}
 				}
 				return true;
+			}
+		}
+
+		// {instanceClass, properties} creates an instanced subobject (#1292).
+		if (ClassifyReference(Prop) == ERefKind::Object)
+		{
+			TSharedPtr<FJsonValue> InstValue = Value;
+			if (InstValue->Type == EJson::String && InstValue->AsString().TrimStart().StartsWith(TEXT("{")))
+			{
+				TSharedPtr<FJsonValue> Reparsed;
+				const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(InstValue->AsString());
+				if (FJsonSerializer::Deserialize(Reader, Reparsed) && Reparsed.IsValid()) InstValue = Reparsed;
+			}
+			const TSharedPtr<FJsonObject>* InstSpec = nullptr;
+			if (InstValue->TryGetObject(InstSpec) && InstSpec && (*InstSpec)->HasField(TEXT("instanceClass")))
+			{
+				return SetInstancedSubobject(CastFieldChecked<FObjectProperty>(Prop), ValueAddr, *InstSpec, OutError);
 			}
 		}
 
@@ -447,11 +718,28 @@ namespace MCPJsonProperty
 		case ERefKind::Class:
 		{
 			FString Path;
-			if (Value->TryGetString(Path) && !Path.IsEmpty())
+			if (Value->TryGetString(Path))
 			{
-				UClass* Loaded = ResolveClassPath(Path);
-				if (!Loaded) { OutError = FString::Printf(TEXT("class not found: %s"), *Path); return false; }
-				CastFieldChecked<FClassProperty>(Prop)->SetObjectPropertyValue(ValueAddr, Loaded);
+				// The "None" an exported row carries for a null pointer used to
+				// be looked up as a class called None and refused, although the
+				// engine's own importer reads it as null. Both empty spellings
+				// clear, as JSON null does (#420).
+				if (IsEmptyReferenceText(Path))
+				{
+					CastFieldChecked<FClassProperty>(Prop)->SetObjectPropertyValue(ValueAddr, nullptr);
+					return true;
+				}
+				FClassProperty* ClassProp = CastFieldChecked<FClassProperty>(Prop);
+				UClass* Loaded = MCPResolveClassOfType(Path, ClassProp->MetaClass);
+				if (!Loaded)
+				{
+					UClass* Other = ClassProp->MetaClass ? MCPResolveClass(Path) : nullptr;
+					OutError = Other
+						? FString::Printf(TEXT("class %s does not derive from %s"), *Other->GetPathName(), *ClassProp->MetaClass->GetName())
+						: FString::Printf(TEXT("class not found: %s"), *Path);
+					return false;
+				}
+				ClassProp->SetObjectPropertyValue(ValueAddr, Loaded);
 				return true;
 			}
 			break;
@@ -459,11 +747,41 @@ namespace MCPJsonProperty
 		case ERefKind::Object:
 		{
 			FString Path;
-			if (Value->TryGetString(Path) && !Path.IsEmpty())
+			if (Value->TryGetString(Path))
 			{
 				FObjectProperty* ObjProp = CastFieldChecked<FObjectProperty>(Prop);
-				UObject* Loaded = StaticLoadObject(ObjProp->PropertyClass, nullptr, *Path);
+				// Same as the class case: "None" is null, not an asset name.
+				if (IsEmptyReferenceText(Path))
+				{
+					ObjProp->SetObjectPropertyValue(ValueAddr, nullptr);
+					return true;
+				}
+				// The shared resolver answers every asset path form; a subobject
+				// or /Script path it does not cover falls through to the engine load.
+				UObject* Loaded = MCPLoadAssetObject(Path);
+				if (Loaded && !Loaded->IsA(ObjProp->PropertyClass))
+				{
+					OutError = FString::Printf(TEXT("'%s' is a %s, not a %s"),
+						*Path, *Loaded->GetClass()->GetName(), *ObjProp->PropertyClass->GetName());
+					return false;
+				}
+				if (!Loaded) Loaded = StaticLoadObject(ObjProp->PropertyClass, nullptr, *Path);
 				if (!Loaded) { OutError = FString::Printf(TEXT("asset not found: %s"), *Path); return false; }
+
+				// An Instanced property owns its value. Assigning another object's
+				// subobject straight into one points two assets at a single object,
+				// so editing one silently edits the other, and re-saving never
+				// separates them. With the owner known, take a copy instead, as the
+				// editor's copy and paste does. IsIn means it already belongs here;
+				// IsAsset means the caller named a standalone asset, and cloning a
+				// whole asset into this one is not what they asked for.
+				UObject* const Owner = CurrentWriteOwner();
+				if (Owner && ObjProp->HasAnyPropertyFlags(CPF_InstancedReference)
+					&& !Loaded->IsIn(Owner) && !Loaded->IsAsset())
+				{
+					Loaded = DuplicateObject<UObject>(Loaded, Owner);
+				}
+
 				ObjProp->SetObjectPropertyValue(ValueAddr, Loaded);
 				return true;
 			}
@@ -475,7 +793,10 @@ namespace MCPJsonProperty
 			if (Value->TryGetString(Path))
 			{
 				FSoftClassProperty* SoftClassProp = CastFieldChecked<FSoftClassProperty>(Prop);
-				if (Path.IsEmpty())
+				// "None" used to go through the class resolver, which tried to
+				// load a class called None (and None_C) before storing a path
+				// the engine then read as empty anyway.
+				if (IsEmptyReferenceText(Path))
 				{
 					SoftClassProp->SetPropertyValue(ValueAddr, FSoftObjectPtr());
 					return true;
@@ -487,7 +808,7 @@ namespace MCPJsonProperty
 				// stored verbatim: a soft reference to an asset that does not
 				// exist yet is legitimate, and silently rewriting it was how a
 				// native /Script/ reference got corrupted.
-				if (UClass* Resolved = ResolveClassPath(Path))
+				if (UClass* Resolved = MCPResolveClass(Path))
 				{
 					SoftClassProp->SetPropertyValue(ValueAddr, FSoftObjectPtr(FSoftObjectPath(Resolved)));
 					return true;
@@ -502,7 +823,17 @@ namespace MCPJsonProperty
 			FString Path;
 			if (Value->TryGetString(Path))
 			{
-				FSoftObjectPath PathObj(Path);
+				// The empty spellings are cleared by name rather than left to
+				// the path parser, so the stored value is the empty path on
+				// every engine version the verifier below has to agree with.
+				// A bare package path names a package, not an object, and nothing loads through it; an existing
+				// asset package is completed to Pkg.Name, the form the editor stores (#1256).
+				if (!IsEmptyReferenceText(Path) && !Path.Contains(TEXT(".")) && FPackageName::IsValidLongPackageName(Path)
+					&& (FindPackage(nullptr, *Path) || FPackageName::DoesPackageExist(Path)))
+				{
+					Path = Path + TEXT(".") + FPackageName::GetShortName(Path);
+				}
+				const FSoftObjectPath PathObj = IsEmptyReferenceText(Path) ? FSoftObjectPath() : FSoftObjectPath(Path);
 				FSoftObjectPtr Ptr(PathObj);
 				CastFieldChecked<FSoftObjectProperty>(Prop)->SetPropertyValue(ValueAddr, Ptr);
 				return true;
@@ -546,6 +877,15 @@ namespace MCPJsonProperty
 				}
 				const FText DisplayName = Enum->GetDisplayNameTextByIndex(i);
 				if (DisplayName.ToString().ToLower() == InLower) { OutValue = Enum->GetValueByIndex(i); return true; }
+			}
+			// 4. A number naming a real enumerator ("2"). Any other number is refused (#1540).
+			// A JSON number arrives rendered as text, so "2.0" is the number 2.
+			const double Number = InStr.IsNumeric() ? FCString::Atod(*InStr) : 0.5;
+			if (FMath::Abs(Number) < 1e15 && Number == FMath::TruncToDouble(Number))
+			{
+				V = static_cast<int64>(Number);
+				const int32 Index = Enum->GetIndexByValue(V);
+				if (Index != INDEX_NONE && Index < Enum->NumEnums() - 1) { OutValue = V; return true; }
 			}
 			return false;
 		};
@@ -710,7 +1050,14 @@ namespace MCPJsonProperty
 		if (Value->TryGetString(Str)) {}
 		else if (Value->Type == EJson::Number) Str = FString::SanitizeFloat(Value->AsNumber());
 		else if (Value->Type == EJson::Boolean) Str = Value->AsBool() ? TEXT("true") : TEXT("false");
-		else Str = Value->AsString();
+		else if (Value->Type == EJson::Null) Str.Reset();
+		else
+		{
+			// An array or object has no text form here; AsString would log a JSON type error and import "".
+			OutError = FString::Printf(TEXT("%s takes a %s value, not a JSON %s"), *Prop->GetName(), *Prop->GetCPPType(),
+				Value->Type == EJson::Array ? TEXT("array") : TEXT("object"));
+			return false;
+		}
 
 		return MCPPropertyText::ImportTextIntoProperty(Prop, ValueAddr, Str, nullptr, OutError);
 	}
@@ -737,8 +1084,10 @@ namespace MCPJsonProperty
 			return bOk;
 		}
 
+		// ValueAddr is one element. On a fixed array (ArrayDim > 1) it may be
+		// element N, so a complete copy would run past the owner (#1687).
 		FDefaultConstructedPropertyElement Backup(Prop);
-		Prop->CopyCompleteValue(Backup.GetObjAddress(), ValueAddr);
+		Prop->CopySingleValue(Backup.GetObjAddress(), ValueAddr);
 
 		++NestDepth;
 		const bool bOk = SetJsonOnPropertyImpl(Prop, ValueAddr, InValue, OutError);
@@ -746,7 +1095,7 @@ namespace MCPJsonProperty
 
 		if (!bOk)
 		{
-			Prop->CopyCompleteValue(ValueAddr, Backup.GetObjAddress());
+			Prop->CopySingleValue(ValueAddr, Backup.GetObjAddress());
 		}
 		return bOk;
 	}
@@ -870,7 +1219,12 @@ namespace MCPJsonProperty
 
 	/** Read the stored value back and answer whether it is what was asked for.
 	 *
-	 *  Three checks, because they fail on different things.
+	 *  Four checks, because they fail on different things.
+	 *
+	 *  A reference asked to be empty, as "", or as the "None" the engine
+	 *  exports for an unset one, must be stored empty. It is compared as
+	 *  empty or not, never as text, since the two spellings store the same
+	 *  thing (see IsEmptyReferenceText).
 	 *
 	 *  A soft reference is never resolved at write time, so its stored text is
 	 *  whatever the setter chose to write. Comparing that text against the
@@ -905,8 +1259,31 @@ namespace MCPJsonProperty
 		FString RequestedPath;
 		const bool bRequestedPath = Requested->TryGetString(RequestedPath) && !RequestedPath.IsEmpty();
 		const ERefKind Kind = ClassifyReference(Prop);
+		const bool bSoftRef = Kind == ERefKind::SoftClass || Kind == ERefKind::SoftObject;
+		const bool bHardRef = Kind == ERefKind::Class || Kind == ERefKind::Object;
 
-		if (bRequestedPath && (Kind == ERefKind::SoftClass || Kind == ERefKind::SoftObject))
+		// An empty reference, asked for in any spelling the engine writes for
+		// one, is satisfied by an empty stored reference and by nothing else.
+		// The path comparison below used to see "None" against the empty path
+		// the setter correctly stored for it and report a mismatch, so a row
+		// exported with GetTableAsJSON could not be written back unchanged.
+		FString RequestedText;
+		if ((bSoftRef || bHardRef) && Requested->Type == EJson::String &&
+			Requested->TryGetString(RequestedText) && IsEmptyReferenceText(RequestedText))
+		{
+			const bool bStoredEmpty = bSoftRef
+				? CastFieldChecked<FSoftObjectProperty>(Prop)->GetPropertyValue(ValueAddr).ToString().IsEmpty()
+				: CastFieldChecked<FObjectProperty>(Prop)->GetObjectPropertyValue(ValueAddr) == nullptr;
+			if (!bStoredEmpty)
+			{
+				OutDetail = FString::Printf(
+					TEXT("requested '%s' (an empty reference), stored '%s'"), *RequestedText, *StoredText);
+				return false;
+			}
+			return true;
+		}
+
+		if (bRequestedPath && bSoftRef)
 		{
 			const FString Stored = CastFieldChecked<FSoftObjectProperty>(Prop)->GetPropertyValue(ValueAddr).ToString();
 			if (!NormalizeAssetPathForCompare(Stored).Equals(
@@ -918,7 +1295,7 @@ namespace MCPJsonProperty
 			return true;
 		}
 
-		if (bRequestedPath && (Kind == ERefKind::Class || Kind == ERefKind::Object))
+		if (bRequestedPath && bHardRef)
 		{
 			if (CastFieldChecked<FObjectProperty>(Prop)->GetObjectPropertyValue(ValueAddr) == nullptr)
 			{
@@ -953,89 +1330,61 @@ namespace MCPJsonProperty
 		return true;
 	}
 
-	// Resolve a dotted property path that may index arrays ("Traits[2]") and
-	// follow object references (instanced subobjects), e.g.
+	// Resolve a dotted property path that may index arrays ("Traits[2]"),
+	// select an array element by key ("WeaponProfiles[WeaponId=SGK_Stone_Axe]")
+	// and follow object references (instanced subobjects), e.g.
 	// "Config.Traits[1].Params.RepresentationActorManagementClass" on a
 	// MassEntityConfigAsset. Descends through nested structs (in place), array
-	// elements (by index), and FObjectProperty pointers (switching the
+	// elements (by index or key), and FObjectProperty pointers (switching the
 	// container to the referenced UObject and its class). On success OutProp is
 	// the leaf property, OutValueAddr its value address, and OutOwner the
 	// UObject that ultimately owns the leaf (Root, or a followed subobject) so
 	// callers can Modify()/MarkPackageDirty the right object. (#527)
+	//
+	// A key selector resolves to an index and then behaves exactly as that
+	// index would; OutInfo, when given, reports the indexed form.
 	inline bool ResolveDottedPath(UObject* Root, const FString& DottedName,
-		FProperty*& OutProp, void*& OutValueAddr, UObject*& OutOwner, FString& OutError)
+		FProperty*& OutProp, void*& OutValueAddr, UObject*& OutOwner, FString& OutError,
+		FResolvedPathInfo* OutInfo = nullptr)
 	{
 		if (!Root) { OutError = TEXT("null root object"); return false; }
 
 		TArray<FString> Parts;
-		DottedName.ParseIntoArray(Parts, TEXT("."));
+		if (!SplitPropertyPath(DottedName, Parts, OutError)) return false;
 		if (Parts.Num() == 0) { OutError = TEXT("empty property name"); return false; }
 
 		void* Container = Root;
 		const UStruct* ContainerStruct = Root->GetClass();
 		UObject* Owner = Root;
+		TArray<FString> IndexedParts;
+		bool bUsedKeySelector = false;
 
 		for (int32 i = 0; i < Parts.Num(); ++i)
 		{
-			FString Token = Parts[i];
-			const FString PathToken = Token;
-			int32 Index = INDEX_NONE;
-			int32 BracketPos;
-			if (Token.FindChar(TEXT('['), BracketPos))
-			{
-				int32 ClosePos;
-				if (Token.FindChar(TEXT(']'), ClosePos) && ClosePos > BracketPos)
-				{
-					Index = FCString::Atoi(*Token.Mid(BracketPos + 1, ClosePos - BracketPos - 1));
-					Token = Token.Left(BracketPos);
-				}
-			}
+			FPropertyPathSegment Seg;
+			if (!ParsePropertyPathSegment(Parts[i], Seg, OutError)) return false;
+			const FString& Token = Seg.Name;
+			const FString& PathToken = Parts[i];
 
-			FProperty* Prop = ContainerStruct->FindPropertyByName(FName(*Token));
+			FProperty* Prop = FindMemberProperty(ContainerStruct, Token);
 			if (!Prop) { OutError = FString::Printf(TEXT("property '%s' not found at '%s'"), *Token, *DottedName); return false; }
 			void* ValueAddr = Prop->ContainerPtrToValuePtr<void>(Container);
 
-			if (Index != INDEX_NONE)
-			{
-				if (FArrayProperty* ArrProp = CastField<FArrayProperty>(Prop))
-				{
-					FScriptArrayHelper H(ArrProp, ValueAddr);
-					if (Index < 0 || Index >= H.Num()) { OutError = FString::Printf(TEXT("index %d out of range on '%s' (num=%d)"), Index, *Token, H.Num()); return false; }
-					Prop = ArrProp->Inner;
-					ValueAddr = H.GetRawPtr(Index);
-				}
-				// #927: a UPROPERTY declared as a C-style fixed array, e.g.
-				// `int32 Foo[3]`, is ONE FProperty with ArrayDim == 3 rather than
-				// an FArrayProperty. Without this branch every indexed write to
-				// one landed on element 0, or was refused as "not an array",
-				// lint-prose-allow: tier  RecastNavMesh's own name for its three generation tiers
-	// which is how RecastNavMesh's three navmesh generation tiers
-				// lint-prose-allow: tier  RecastNavMesh's own name for its three generation tiers
-	// became unreachable: only the Low tier could be read or written
-				// while the engine generated from Default and High.
-				else if (Prop->ArrayDim > 1)
-				{
-					if (Index < 0 || Index >= Prop->ArrayDim)
-					{
-						OutError = FString::Printf(TEXT("index %d out of range on fixed array '%s' (ArrayDim=%d)"), Index, *Token, Prop->ArrayDim);
-						return false;
-					}
-					// Re-address from the container so the element offset is the
-					// engine's own, rather than adding a hand-computed stride.
-					ValueAddr = Prop->ContainerPtrToValuePtr<void>(Container, Index);
-				}
-				else
-				{
-					OutError = FString::Printf(TEXT("'%s' is not an array but was indexed [%d]"), *Token, Index);
-					return false;
-				}
-			}
+			int32 Index = INDEX_NONE;
+			if (!SelectPathElement(Prop, Container, ValueAddr, Seg, DottedName, Index, OutError)) return false;
+			bUsedKeySelector |= Seg.bHasKey;
+			IndexedParts.Add(Seg.bHasIndex || Seg.bHasKey ? FString::Printf(TEXT("%s[%d]"), *Token, Index) : Token);
 
 			if (i == Parts.Num() - 1)
 			{
 				OutProp = Prop;
 				OutValueAddr = ValueAddr;
 				OutOwner = Owner;
+				if (OutInfo)
+				{
+					OutInfo->IndexedPath = FString::Join(IndexedParts, TEXT("."));
+					OutInfo->bUsedKeySelector = bUsedKeySelector;
+				}
 				return true;
 			}
 
@@ -1086,6 +1435,6 @@ namespace MCPJsonProperty
 		void* ValueAddr = nullptr;
 		UObject* LeafOwner = nullptr;
 		if (!ResolveDottedPath(Owner, DottedName, Prop, ValueAddr, LeafOwner, OutError)) return false;
-		return SetJsonOnProperty(Prop, ValueAddr, Value, OutError);
+		return SetJsonOnPropertyWithOwner(Prop, ValueAddr, Value, LeafOwner ? LeafOwner : Owner, OutError);
 	}
 }

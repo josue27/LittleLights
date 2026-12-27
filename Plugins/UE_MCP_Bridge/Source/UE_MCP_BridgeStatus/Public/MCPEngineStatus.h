@@ -86,6 +86,15 @@ public:
 	void NoteHandlerBegin(const FString& Method);
 	void NoteHandlerEnd(const FString& Method);
 
+	/**
+	 * Called by execute_batch before each of its calls, so a batch that outlives
+	 * its caller's wait can still say how far it got: the snapshot a timeout
+	 * carries reports completedCalls, requestedCalls and the call under way.
+	 * ClearBatchProgress drops it when the batch returns.
+	 */
+	void NoteBatchProgress(int32 CompletedCalls, int32 RequestedCalls, const FString& CurrentMethod);
+	void ClearBatchProgress();
+
 	/** Refresh the snapshot. Game thread only; no-op elsewhere. */
 	void CaptureNow();
 
@@ -96,6 +105,15 @@ public:
 	 */
 	using FModalProvider = TFunction<bool(FString& OutTitle, FString& OutMessage, TArray<FString>& OutButtons, bool& OutBlocksGameThread)>;
 	void SetModalProvider(FModalProvider Provider);
+
+	/**
+	 * The input controls of the modal the modal provider described: its
+	 * tables, checkboxes, text fields and combos, as list_dialogs reports them
+	 * under `form`. Asked only while a modal is reported, and published as
+	 * modal.form. Null when the provider has nothing to add.
+	 */
+	using FModalFormProvider = TFunction<TSharedPtr<FJsonObject>()>;
+	void SetModalFormProvider(FModalFormProvider Provider);
 
 	/** Remaining shader jobs and asset compiles. Supplied by the bridge module. */
 	using FCompileProvider = TFunction<void(int32& OutShaderJobs, int32& OutAssetCompiles)>;
@@ -129,6 +147,13 @@ public:
 	 */
 	static bool ShouldPublishStatus();
 
+	/**
+	 * Unique sibling temp file plus atomic replacement, preserving the previous snapshot on failure.
+	 * For polled files, reader contention is retried briefly on Windows without error logging,
+	 * since the next publish replaces it anyway.
+	 */
+	static bool PublishAtomically(const FString& FinalPath, const FString& Contents);
+
 private:
 	struct FSlowTaskEntry
 	{
@@ -138,9 +163,6 @@ private:
 
 	/** Serialise under the lock, then write atomically (temp file + move). */
 	void FlushToDisk();
-
-	/** Temp file plus rename, with the temp file named for this process. */
-	static bool PublishAtomically(const FString& FinalPath, const FString& Contents);
 
 	/** Drop `status.<pid>.json` files left by processes that are gone. */
 	static void RemoveStaleInstanceStatusFiles();
@@ -167,12 +189,21 @@ private:
 	FString ModalTitle;
 	FString ModalMessage;
 	TArray<FString> ModalButtons;
+	/** Built on the game thread and never changed after, so the writer thread
+	 *  may serialise it under the lock. */
+	TSharedPtr<FJsonObject> ModalForm;
 
 	int32 RemainingShaderJobs = 0;
 	int32 RemainingAssetCompiles = 0;
 
 	FString HandlerMethod;
 	double HandlerStartSeconds = 0.0;
+
+	// The batch in flight, if any: zero RequestedCalls means none.
+	int32 BatchCompletedCalls = 0;
+	int32 BatchRequestedCalls = 0;
+	FString BatchCurrentMethod;
+	double BatchStartSeconds = 0.0;
 
 	// Startup runs before there is a tick loop to stall, so "the game thread
 	// has not ticked for 40 seconds" is true and useless until the engine loop
@@ -185,18 +216,32 @@ private:
 	// Written on the game thread before the first capture that uses them, read
 	// on the game thread only, so they need no lock of their own.
 	FModalProvider ModalProvider;
+	FModalFormProvider ModalFormProvider;
 	FCompileProvider CompileProvider;
+	/** The last form the provider gave, and when: re-read at most four times a second. */
+	TSharedPtr<FJsonObject> CachedModalForm;
+	double CachedModalFormSeconds = 0.0;
 
 	/** Bind the slow-task events on whichever feedback context GWarn is now. */
 	void RebindFeedbackContextIfNeeded();
 
+	/** One feedback context the slow-task events were bound on. */
+	struct FContextBinding
+	{
+		class FFeedbackContext* Context = nullptr;
+		FDelegateHandle SlowTaskStartHandle;
+		FDelegateHandle SlowTaskFinalizeHandle;
+	};
+
 	/** Bound on UE 5.8+ only, where the heartbeat delegate exists. */
 	FDelegateHandle HeartbeatHandle;
 	FDelegateHandle ModulesChangedHandle;
-	FDelegateHandle SlowTaskStartHandle;
-	FDelegateHandle SlowTaskFinalizeHandle;
-	/** The context the two handles above belong to. GWarn is swapped during startup. */
-	class FFeedbackContext* BoundContext = nullptr;
+	/**
+	 * Contexts bound so far. A context is only dereferenced while it is GWarn:
+	 * code can install a stack-local GWarn (GatherTextFromAssets does), and a
+	 * pointer kept past its scope dangles (#1268).
+	 */
+	TArray<FContextBinding> Bindings;
 	FTSTicker::FDelegateHandle TickerHandle;
 
 	FRunnableThread* WriterThread = nullptr;

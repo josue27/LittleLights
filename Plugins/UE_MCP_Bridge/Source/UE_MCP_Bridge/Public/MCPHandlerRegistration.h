@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonValue.h"
 #include "Dom/JsonObject.h"
+#include "MCPHandlerSpec.h"
+#include "MCPWireContract.h"
 
 /**
  * Public API for plugins that extend the UE-MCP bridge with their own
@@ -27,36 +29,17 @@
  * is responsible for its own gating.
  */
 
-/** Current bridge handler ABI version. Bump when the FHandlerFunction
- *  signature or registration contract changes in a breaking way. */
-#define UEMCP_BRIDGE_API_VERSION 1
-
-/**
- * Current bridge wire protocol version, reported by get_bridge_capabilities.
- *
- * Distinct from the handler ABI above: this describes what a client can expect
- * of the socket (framing, control frames, the handshake itself), not what a
- * native plugin can expect of the registration API.
- *
- * Version 1 is every bridge built before the handshake existed. Those answer
- * get_bridge_capabilities with "Unknown method", which is how a client
- * recognises them.
- *
- * Version 2 reassembles messages across reads and frames, answers close and
- * ping frames, validates the upgrade request, and serves this handshake.
- *
- * Bump this when a change would make an older client misread the wire. The
- * client compares its own expectation against what it is told and names both
- * numbers when they differ, so the value is only useful if it moves.
- */
-#define UEMCP_BRIDGE_PROTOCOL_VERSION 2
+// UEMCP_BRIDGE_API_VERSION (the handler ABI) and UEMCP_BRIDGE_PROTOCOL_VERSION
+// (the socket) come from MCPWireContract.h, generated from the contract the
+// client is generated from too.
 
 namespace UEMCP
 {
 	using FExternalHandlerFn = TFunction<TSharedPtr<FJsonValue>(const TSharedPtr<FJsonObject>& Params)>;
 
 	/** Register a handler under the given method name. Last writer wins
-	 *  if the same name is registered twice. */
+	 *  if the same name is registered twice, and a timeout from an earlier
+	 *  registration is dropped. */
 	UE_MCP_BRIDGE_API void RegisterExternalHandler(const FString& MethodName, FExternalHandlerFn Handler);
 
 	/** Register a handler with a non-default game-thread execution timeout
@@ -73,7 +56,30 @@ namespace UEMCP
 	 *  override was registered (caller should use its default). */
 	UE_MCP_BRIDGE_API bool LookupExternalHandler(const FString& MethodName, FExternalHandlerFn& OutFn, float& OutTimeoutSeconds);
 
+	/** Whether an external handler is registered under MethodName, without
+	 *  copying the handler. */
+	UE_MCP_BRIDGE_API bool HasExternalHandler(const FString& MethodName);
+
+	/** The registered timeout for MethodName in seconds, or 0 when none was
+	 *  registered (or no such handler exists). */
+	UE_MCP_BRIDGE_API float GetExternalHandlerTimeout(const FString& MethodName);
+
 	/** Snapshot of registered external handler names. Diagnostic use only;
 	 *  do not rely on the order. */
 	UE_MCP_BRIDGE_API TArray<FString> GetExternalHandlerNames();
+
+	/** Register a handler together with its parameter contract (#1282), the same
+	 *  contract a core handler declares (MCPHandlerSpec.h). The bridge publishes it in
+	 *  get_bridge_capabilities.pluginHandlerSpecs and renames declared aliases before the
+	 *  handler runs. The handler is registered either way; a spec that fails
+	 *  validation is logged and dropped, and the call returns false.
+	 *  TimeoutSeconds 0 keeps the default game-thread timeout. */
+	UE_MCP_BRIDGE_API bool RegisterExternalHandler(const FString& MethodName, FExternalHandlerFn Handler,
+		const TArray<FMCPParamSpec>& Params, const FMCPSpecRules& Rules = FMCPSpecRules(), float TimeoutSeconds = 0.0f);
+
+	/** The contract registered with MethodName, if it was registered with one. */
+	UE_MCP_BRIDGE_API bool LookupExternalHandlerSpec(const FString& MethodName, FMCPHandlerSpec& OutSpec);
+
+	/** Snapshot of every external handler's contract, keyed by method name. */
+	UE_MCP_BRIDGE_API TMap<FString, FMCPHandlerSpec> GetExternalHandlerSpecs();
 }

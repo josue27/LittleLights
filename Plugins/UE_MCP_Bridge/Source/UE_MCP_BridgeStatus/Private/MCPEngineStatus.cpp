@@ -1,4 +1,5 @@
 #include "MCPEngineStatus.h"
+#include "MCPBridgeStateDir.h"
 
 #include "CoreGlobals.h"
 #include "Containers/Ticker.h"
@@ -6,10 +7,12 @@
 #include "HAL/PlatformProcess.h"
 #include "HAL/RunnableThread.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformFileManager.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DateTime.h"
 #include "Misc/FeedbackContext.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Misc/SlowTask.h"
 #include "Misc/SlowTaskStack.h"
@@ -18,11 +21,16 @@
 #include "Serialization/JsonWriter.h"
 #include "Runtime/Launch/Resources/Version.h"
 
-// Same definition as the canonical one in UE_MCP_Bridge/Public/HandlerUtils.h.
-// It is repeated rather than shared because this module loads at
-// PostConfigInit and must not depend on the bridge module, and because the
-// bridge module lists this one as a private dependency, so its public headers
-// cannot reach in the other direction either. Keep the two in step.
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
+
+// The same gate as UE_MCP_Bridge/Public/HandlerEngineVersion.h, repeated
+// because this module loads at PostConfigInit and must not depend on the bridge
+// module, and the bridge lists this one as a private dependency, so its public
+// headers cannot reach in the other direction either. This is the one place
+// outside that header allowed to read the engine version macros;
+// tests/unit/engine-gates.test.ts holds the two definitions identical.
 #ifndef UE_MCP_HAS_5_8_API
 #define UE_MCP_HAS_5_8_API ((ENGINE_MAJOR_VERSION > 5) || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 8))
 #endif
@@ -185,20 +193,17 @@ void FMCPEngineStatus::Shutdown()
 		ModulesChangedHandle.Reset();
 	}
 
-	if (BoundContext)
+	// Only the current GWarn is known to be alive. A binding on any other
+	// context is dropped without touching it; its handlers check bInstalled.
+	for (const FContextBinding& Binding : Bindings)
 	{
-		if (SlowTaskStartHandle.IsValid())
+		if (Binding.Context && Binding.Context == GWarn)
 		{
-			BoundContext->OnStartSlowTask().Remove(SlowTaskStartHandle);
-			SlowTaskStartHandle.Reset();
+			Binding.Context->OnStartSlowTask().Remove(Binding.SlowTaskStartHandle);
+			Binding.Context->OnFinalizeSlowTask().Remove(Binding.SlowTaskFinalizeHandle);
 		}
-		if (SlowTaskFinalizeHandle.IsValid())
-		{
-			BoundContext->OnFinalizeSlowTask().Remove(SlowTaskFinalizeHandle);
-			SlowTaskFinalizeHandle.Reset();
-		}
-		BoundContext = nullptr;
 	}
+	Bindings.Empty();
 
 	ModalProvider = nullptr;
 	CompileProvider = nullptr;
@@ -237,35 +242,39 @@ bool FMCPEngineStatus::SharedStatusBelongsToThisProcess()
 
 void FMCPEngineStatus::RebindFeedbackContextIfNeeded()
 {
-	// GWarn is swapped from the bootstrap context to FFeedbackContextEditor
-	// partway through startup, taking any bindings with it, so check identity
-	// rather than binding once and assuming it holds.
-	if (!GWarn || GWarn == BoundContext)
+	// GWarn is swapped during startup and, briefly, by code that installs its
+	// own context. Each context is bound once and never touched again unless it
+	// is GWarn at that moment, so a temporary one going away is harmless (#1268).
+	if (!GWarn)
 	{
 		return;
 	}
-
-	if (BoundContext)
+	for (const FContextBinding& Binding : Bindings)
 	{
-		if (SlowTaskStartHandle.IsValid())
+		if (Binding.Context == GWarn)
 		{
-			BoundContext->OnStartSlowTask().Remove(SlowTaskStartHandle);
-		}
-		if (SlowTaskFinalizeHandle.IsValid())
-		{
-			BoundContext->OnFinalizeSlowTask().Remove(SlowTaskFinalizeHandle);
+			return;
 		}
 	}
 
-	BoundContext = GWarn;
-	SlowTaskStartHandle = GWarn->OnStartSlowTask().AddLambda([this](const FText&)
+	// Bounded: a dropped entry's handlers stay on its context and are harmless.
+	constexpr int32 MaxBindings = 16;
+	if (Bindings.Num() >= MaxBindings)
+	{
+		Bindings.RemoveAt(0);
+	}
+
+	FContextBinding Binding;
+	Binding.Context = GWarn;
+	Binding.SlowTaskStartHandle = GWarn->OnStartSlowTask().AddLambda([this](const FText&)
 	{
 		CaptureNow();
 	});
-	SlowTaskFinalizeHandle = GWarn->OnFinalizeSlowTask().AddLambda([this](const FText&, double)
+	Binding.SlowTaskFinalizeHandle = GWarn->OnFinalizeSlowTask().AddLambda([this](const FText&, double)
 	{
 		CaptureNow();
 	});
+	Bindings.Add(Binding);
 }
 
 void FMCPEngineStatus::SetPhase(const FString& InPhase)
@@ -277,6 +286,11 @@ void FMCPEngineStatus::SetPhase(const FString& InPhase)
 void FMCPEngineStatus::SetModalProvider(FModalProvider Provider)
 {
 	ModalProvider = MoveTemp(Provider);
+}
+
+void FMCPEngineStatus::SetModalFormProvider(FModalFormProvider Provider)
+{
+	ModalFormProvider = MoveTemp(Provider);
 }
 
 void FMCPEngineStatus::SetCompileProvider(FCompileProvider Provider)
@@ -303,9 +317,38 @@ void FMCPEngineStatus::NoteHandlerEnd(const FString& Method)
 	}
 }
 
+void FMCPEngineStatus::NoteBatchProgress(int32 CompletedCalls, int32 RequestedCalls, const FString& CurrentMethod)
+{
+	FScopeLock Lock(&Mutex);
+	if (BatchRequestedCalls == 0)
+	{
+		BatchStartSeconds = FPlatformTime::Seconds();
+	}
+	BatchCompletedCalls = CompletedCalls;
+	BatchRequestedCalls = RequestedCalls;
+	BatchCurrentMethod = CurrentMethod;
+}
+
+void FMCPEngineStatus::ClearBatchProgress()
+{
+	FScopeLock Lock(&Mutex);
+	BatchCompletedCalls = 0;
+	BatchRequestedCalls = 0;
+	BatchCurrentMethod.Empty();
+	BatchStartSeconds = 0.0;
+}
+
 void FMCPEngineStatus::CaptureNow()
 {
-	if (!IsInGameThread())
+	if (!IsInGameThread() || !bInstalled)
+	{
+		return;
+	}
+
+	// A commandlet publishes nothing (ShouldPublishStatus), and it is where
+	// code swaps GWarn for a stack-local context, so nothing is captured or
+	// bound there (#1268).
+	if (IsRunningCommandlet())
 	{
 		return;
 	}
@@ -371,6 +414,27 @@ void FMCPEngineStatus::CaptureNow()
 	const bool bLocalModal = bDescribedModal
 		&& (!LocalModalTitle.IsEmpty() || LocalModalButtons.Num() > 0);
 
+	// The dialog's input (its rows and their ticks, its checkboxes and fields),
+	// so a reader of the snapshot can draw the whole question, not only its
+	// buttons. Asked only while a dialog is up, and at most four times a
+	// second: this runs every Slate frame, and the snapshot is written no more
+	// often than that.
+	TSharedPtr<FJsonObject> LocalModalForm;
+	if (bLocalModal && ModalFormProvider)
+	{
+		const double FormNow = FPlatformTime::Seconds();
+		if (!CachedModalForm.IsValid() || FormNow - CachedModalFormSeconds >= 0.25)
+		{
+			CachedModalForm = ModalFormProvider();
+			CachedModalFormSeconds = FormNow;
+		}
+		LocalModalForm = CachedModalForm;
+	}
+	else
+	{
+		CachedModalForm.Reset();
+	}
+
 	// A details-view dialog yields kilobytes of widget text. The snapshot is
 	// rewritten to disk four times a second, so keep it to the part that
 	// identifies the prompt; list_dialogs still returns the whole thing.
@@ -401,6 +465,7 @@ void FMCPEngineStatus::CaptureNow()
 		ModalTitle = MoveTemp(LocalModalTitle);
 		ModalMessage = MoveTemp(LocalModalMessage);
 		ModalButtons = MoveTemp(LocalModalButtons);
+		ModalForm = MoveTemp(LocalModalForm);
 		RemainingShaderJobs = LocalShaderJobs;
 		RemainingAssetCompiles = LocalAssetCompiles;
 	}
@@ -492,6 +557,10 @@ TSharedPtr<FJsonObject> FMCPEngineStatus::Snapshot() const
 			ButtonsJson.Add(MakeShared<FJsonValueString>(Button));
 		}
 		Modal->SetArrayField(TEXT("buttons"), ButtonsJson);
+		if (ModalForm.IsValid())
+		{
+			Modal->SetObjectField(TEXT("form"), ModalForm);
+		}
 		// Whether the engine is parked behind this window, or merely showing
 		// it. A reader that treats the second as the first refuses work that
 		// would have succeeded, which is what #1118 reported.
@@ -520,12 +589,26 @@ TSharedPtr<FJsonObject> FMCPEngineStatus::Snapshot() const
 		Out->SetField(TEXT("handler"), MakeShared<FJsonValueNull>());
 	}
 
+	// Present only while execute_batch is running, which is when a caller that
+	// stopped waiting needs it. completedCalls is also the index of the call
+	// under way, so currentIndex spells that out rather than leaving it implied.
+	if (BatchRequestedCalls > 0)
+	{
+		TSharedPtr<FJsonObject> Batch = MakeShared<FJsonObject>();
+		Batch->SetNumberField(TEXT("completedCalls"), BatchCompletedCalls);
+		Batch->SetNumberField(TEXT("requestedCalls"), BatchRequestedCalls);
+		Batch->SetNumberField(TEXT("currentIndex"), BatchCompletedCalls);
+		Batch->SetStringField(TEXT("currentMethod"), BatchCurrentMethod);
+		Batch->SetNumberField(TEXT("elapsedSeconds"), Now - BatchStartSeconds);
+		Out->SetObjectField(TEXT("batch"), Batch);
+	}
+
 	return Out;
 }
 
 FString FMCPEngineStatus::StatusDir()
 {
-	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("UE_MCP_Bridge"));
+	return UEMCP::BridgeStateDir();
 }
 
 FString FMCPEngineStatus::StatusFilePath()
@@ -559,21 +642,47 @@ bool FMCPEngineStatus::ShouldPublishStatus()
 
 bool FMCPEngineStatus::PublishAtomically(const FString& FinalPath, const FString& Contents)
 {
-	// Write then move: a reader polling at the same rate would otherwise catch
-	// a half-written file and report "no snapshot" at the exact moment the
-	// snapshot matters.
-	//
-	// #990: the temp file carries this process's pid, the way
-	// FMCPBridgeStateFiles::PublishJson has always done it. Without that every
-	// process in the project directory wrote and renamed one shared
-	// `status.json.tmp`, so concurrent writers deleted each other's temp file
-	// out from under the rename and each failure was logged at Error severity.
-	const FString TempPath = FString::Printf(TEXT("%s.%u.tmp"), *FinalPath, FPlatformProcess::GetCurrentProcessId());
+	// Each publication owns its sibling temporary file, including concurrent calls in one process (#990).
+	// Windows contention retries are bounded to about 50 ms. A longer non-sharing read skips
+	// this snapshot, preserving the previous one until the next publication.
+	const FString TempPath = FString::Printf(TEXT("%s.%u.%s.tmp"), *FinalPath,
+		FPlatformProcess::GetCurrentProcessId(), *FGuid::NewGuid().ToString(EGuidFormats::Digits));
 	if (!FFileHelper::SaveStringToFile(Contents, *TempPath))
 	{
+		IFileManager::Get().Delete(*TempPath, false, false, true);
 		return false;
 	}
-	if (!IFileManager::Get().Move(*FinalPath, *TempPath, /*Replace*/ true, /*EvenIfReadOnly*/ true))
+	// Avoid IFileManager::Move: it logs failed renames at Error while readers poll the file.
+#if PLATFORM_WINDOWS
+	// Generic Move deletes the destination first, then MoveFileW fails if another writer recreates it.
+	// Replace in one operation instead; a sharing violation leaves the previous snapshot intact.
+	const auto NativePath = [](const FString& Path)
+	{
+		FString Full = FPaths::ConvertRelativePathToFull(Path);
+		const bool bUNC = Full.StartsWith(TEXT("//"));
+		FPaths::RemoveDuplicateSlashes(Full);
+		if (bUNC) Full.InsertAt(0, TEXT('/'));
+		Full.ReplaceInline(TEXT("/"), TEXT("\\"));
+		if (Full.StartsWith(TEXT("\\\\?\\"))) return Full;
+		return Full.StartsWith(TEXT("\\\\")) ? TEXT("\\\\?\\UNC\\") + Full.Mid(2) : TEXT("\\\\?\\") + Full;
+	};
+	const FString NativeTempPath = NativePath(TempPath);
+	const FString NativeFinalPath = NativePath(FinalPath);
+	bool bPublished = false;
+	for (int32 Attempt = 0; Attempt < 10; ++Attempt)
+	{
+		bPublished = !!::MoveFileExW(*NativeTempPath, *NativeFinalPath, MOVEFILE_REPLACE_EXISTING);
+		if (bPublished) break;
+		const DWORD Error = ::GetLastError();
+		// Readers and simultaneous replacements can briefly hold the destination. Retry only that contention.
+		if ((Error != ERROR_SHARING_VIOLATION && Error != ERROR_ACCESS_DENIED) || Attempt == 9) break;
+		FPlatformProcess::Sleep(0.005f);
+	}
+#else
+	// Unix/Apple's physical move uses rename(), which already replaces an existing destination.
+	const bool bPublished = IPlatformFile::GetPlatformPhysical().MoveFile(*FinalPath, *TempPath);
+#endif
+	if (!bPublished)
 	{
 		IFileManager::Get().Delete(*TempPath, /*RequireExists*/ false, /*EvenReadOnly*/ false, /*Quiet*/ true);
 		return false;

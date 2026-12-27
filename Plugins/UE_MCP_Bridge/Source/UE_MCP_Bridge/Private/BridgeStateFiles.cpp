@@ -1,4 +1,8 @@
 #include "BridgeStateFiles.h"
+#include "MCPWireContract.h"
+#include "Misc/EngineVersion.h"
+#include "MCPBridgeStateDir.h"
+#include "MCPEngineStatus.h"
 #include "UE_MCP_BridgeModule.h"
 #include "Dom/JsonValue.h"
 #include "Serialization/JsonSerializer.h"
@@ -7,22 +11,9 @@
 #include "HAL/PlatformProcess.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Interfaces/IPluginManager.h"
 
-#if PLATFORM_WINDOWS
-#include "Windows/AllowWindowsPlatformTypes.h"
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include "Windows/HideWindowsPlatformTypes.h"
-#pragma comment(lib, "ws2_32.lib")
-#elif PLATFORM_LINUX || PLATFORM_MAC
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <errno.h>
-#include <sys/select.h>
-#endif
+#include "MCPSocketPlatform.h"
 
 FString FMCPBridgeStateFiles::NormalizeProjectRoot(const FString& Dir)
 {
@@ -36,24 +27,39 @@ FString FMCPBridgeStateFiles::NormalizeProjectRoot(const FString& Dir)
 	return Norm;
 }
 
+FString FMCPBridgeStateFiles::ProjectRootDir()
+{
+	return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+}
+
 FString FMCPBridgeStateFiles::ThisProjectRoot()
 {
-	return NormalizeProjectRoot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()));
+	return NormalizeProjectRoot(ProjectRootDir());
 }
 
 FString FMCPBridgeStateFiles::StateDir()
 {
-	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("UE_MCP_Bridge"));
+	return UEMCP::BridgeStateDir();
 }
 
 FString FMCPBridgeStateFiles::InstancesDir()
 {
-	return FPaths::Combine(StateDir(), TEXT("instances"));
+	return FPaths::Combine(StateDir(), UEMCPWire::InstancesDirName);
 }
 
 FString FMCPBridgeStateFiles::RequestedPortPath()
 {
-	return FPaths::Combine(StateDir(), TEXT("requested.json"));
+	return FPaths::Combine(StateDir(), UEMCPWire::StateFile::RequestedPort);
+}
+
+FString FMCPBridgeStateFiles::PortLockfilePath()
+{
+	return FPaths::Combine(StateDir(), UEMCPWire::StateFile::PortLockfile);
+}
+
+FString FMCPBridgeStateFiles::BridgeErrorPath()
+{
+	return FPaths::Combine(StateDir(), UEMCPWire::StateFile::BridgeError);
 }
 
 bool FMCPBridgeStateFiles::PublishJson(const FString& FilePath, const TSharedPtr<FJsonObject>& Payload)
@@ -69,17 +75,7 @@ bool FMCPBridgeStateFiles::PublishJson(const FString& FilePath, const TSharedPtr
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Serialized);
 	FJsonSerializer::Serialize(Payload.ToSharedRef(), Writer);
 
-	const FString TempPath = FString::Printf(TEXT("%s.%u.tmp"), *FilePath, FPlatformProcess::GetCurrentProcessId());
-	if (!FFileHelper::SaveStringToFile(Serialized, *TempPath))
-	{
-		return false;
-	}
-	if (!IFileManager::Get().Move(*FilePath, *TempPath, /*Replace*/ true))
-	{
-		IFileManager::Get().Delete(*TempPath);
-		return false;
-	}
-	return true;
+	return FMCPEngineStatus::PublishAtomically(FilePath, Serialized);
 }
 
 TSharedPtr<FJsonObject> FMCPBridgeStateFiles::LoadJson(const FString& FilePath)
@@ -98,23 +94,39 @@ TSharedPtr<FJsonObject> FMCPBridgeStateFiles::LoadJson(const FString& FilePath)
 	return Parsed;
 }
 
+FString FMCPBridgeStateFiles::InstallKindFor(const FString& PluginDir)
+{
+	const TSharedPtr<FJsonObject> Marker = LoadJson(FPaths::Combine(PluginDir, UEMCPWire::InstallMarkerFile));
+	FString Kind;
+	if (Marker.IsValid() && Marker->TryGetStringField(TEXT("kind"), Kind)
+		&& (Kind == UEMCPWire::InstallKind::Source || Kind == UEMCPWire::InstallKind::Binary))
+	{
+		return Kind;
+	}
+	return FPaths::DirectoryExists(FPaths::Combine(PluginDir, TEXT("Source"))) ? UEMCPWire::InstallKind::Source : UEMCPWire::InstallKind::Binary;
+}
+
 FString FMCPBridgeStateFiles::RecordPath(const FString& InInstancesDir, uint32 Pid)
 {
-	return FPaths::Combine(InInstancesDir, FString::Printf(TEXT("%u.json"), Pid));
+	return FPaths::Combine(InInstancesDir, FString::Printf(TEXT("%u%s"), Pid, UEMCPWire::StateFile::InstanceRecordSuffix));
 }
 
 bool FMCPBridgeStateFiles::WriteInstanceRecord(const FString& InInstancesDir, const FMCPInstanceRecord& Record)
 {
+	namespace F = UEMCPWire::InstanceField;
 	TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
-	Obj->SetNumberField(TEXT("port"), Record.Port);
-	Obj->SetNumberField(TEXT("pid"), (double)Record.Pid);
-	Obj->SetStringField(TEXT("instanceId"), Record.InstanceId);
-	Obj->SetStringField(TEXT("projectRoot"), Record.ProjectRoot);
-	Obj->SetStringField(TEXT("startedAt"), Record.StartedAtUtc);
-	Obj->SetStringField(TEXT("engineVersion"), Record.EngineVersion);
-	Obj->SetNumberField(TEXT("protocolVersion"), Record.ProtocolVersion);
-	Obj->SetNumberField(TEXT("handlerApiVersion"), Record.HandlerApiVersion);
-	Obj->SetStringField(TEXT("state"), Record.State);
+	Obj->SetNumberField(F::Port, Record.Port);
+	Obj->SetNumberField(F::Pid, (double)Record.Pid);
+	Obj->SetStringField(F::InstanceId, Record.InstanceId);
+	Obj->SetStringField(F::ProjectRoot, Record.ProjectRoot);
+	Obj->SetStringField(F::StartedAt, Record.StartedAtUtc);
+	Obj->SetStringField(F::EngineVersion, Record.EngineVersion);
+	Obj->SetNumberField(F::ProtocolVersion, Record.ProtocolVersion);
+	Obj->SetNumberField(F::HandlerApiVersion, Record.HandlerApiVersion);
+	Obj->SetStringField(F::State, Record.State);
+	Obj->SetStringField(F::PluginDir, Record.PluginDir);
+	Obj->SetStringField(F::InstallKind, Record.InstallKind);
+	Obj->SetStringField(F::PluginVersion, Record.PluginVersion);
 
 	const FString FilePath = RecordPath(InInstancesDir, Record.Pid);
 	if (!PublishJson(FilePath, Obj))
@@ -127,6 +139,7 @@ bool FMCPBridgeStateFiles::WriteInstanceRecord(const FString& InInstancesDir, co
 
 bool FMCPBridgeStateFiles::ReadInstanceRecord(const FString& FilePath, FMCPInstanceRecord& OutRecord)
 {
+	namespace F = UEMCPWire::InstanceField;
 	const TSharedPtr<FJsonObject> Parsed = LoadJson(FilePath);
 	if (!Parsed.IsValid())
 	{
@@ -134,32 +147,57 @@ bool FMCPBridgeStateFiles::ReadInstanceRecord(const FString& FilePath, FMCPInsta
 	}
 
 	double NumberValue = 0.0;
-	if (Parsed->TryGetNumberField(TEXT("port"), NumberValue))
+	if (Parsed->TryGetNumberField(F::Port, NumberValue))
 	{
 		OutRecord.Port = (int32)NumberValue;
 	}
-	if (Parsed->TryGetNumberField(TEXT("pid"), NumberValue))
+	if (Parsed->TryGetNumberField(F::Pid, NumberValue))
 	{
 		OutRecord.Pid = (uint32)NumberValue;
 	}
-	if (Parsed->TryGetNumberField(TEXT("protocolVersion"), NumberValue))
+	if (Parsed->TryGetNumberField(F::ProtocolVersion, NumberValue))
 	{
 		OutRecord.ProtocolVersion = (int32)NumberValue;
 	}
-	if (Parsed->TryGetNumberField(TEXT("handlerApiVersion"), NumberValue))
+	if (Parsed->TryGetNumberField(F::HandlerApiVersion, NumberValue))
 	{
 		OutRecord.HandlerApiVersion = (int32)NumberValue;
 	}
 
-	Parsed->TryGetStringField(TEXT("instanceId"), OutRecord.InstanceId);
-	Parsed->TryGetStringField(TEXT("projectRoot"), OutRecord.ProjectRoot);
-	Parsed->TryGetStringField(TEXT("startedAt"), OutRecord.StartedAtUtc);
-	Parsed->TryGetStringField(TEXT("engineVersion"), OutRecord.EngineVersion);
-	Parsed->TryGetStringField(TEXT("state"), OutRecord.State);
+	Parsed->TryGetStringField(F::InstanceId, OutRecord.InstanceId);
+	Parsed->TryGetStringField(F::ProjectRoot, OutRecord.ProjectRoot);
+	Parsed->TryGetStringField(F::StartedAt, OutRecord.StartedAtUtc);
+	Parsed->TryGetStringField(F::EngineVersion, OutRecord.EngineVersion);
+	Parsed->TryGetStringField(F::State, OutRecord.State);
+	Parsed->TryGetStringField(F::PluginDir, OutRecord.PluginDir);
+	Parsed->TryGetStringField(F::InstallKind, OutRecord.InstallKind);
+	Parsed->TryGetStringField(F::PluginVersion, OutRecord.PluginVersion);
 
 	// A record with no pid names no process, so nothing about it can be
 	// verified and nothing about it can be safely reaped either.
 	return OutRecord.Pid > 0;
+}
+
+bool FMCPBridgeStateFiles::ReadPortLockfile(const FString& FilePath, FMCPPortLockfile& Out)
+{
+	namespace F = UEMCPWire::PortLockfileField;
+	const TSharedPtr<FJsonObject> Parsed = LoadJson(FilePath);
+	if (!Parsed.IsValid())
+	{
+		return false;
+	}
+	double NumberValue = 0.0;
+	if (Parsed->TryGetNumberField(F::Pid, NumberValue))
+	{
+		Out.Pid = (uint32)NumberValue;
+	}
+	Parsed->TryGetStringField(F::InstanceId, Out.InstanceId);
+	if (!Parsed->TryGetNumberField(F::Port, NumberValue))
+	{
+		return false;
+	}
+	Out.Port = (int32)NumberValue;
+	return Out.Port > 0 && Out.Port <= 65535;
 }
 
 void FMCPBridgeStateFiles::DeleteOwnInstanceRecord(const FString& InInstancesDir, uint32 Pid, const FString& InstanceId)
@@ -188,11 +226,10 @@ void FMCPBridgeStateFiles::DeleteOwnInstanceRecord(const FString& InInstancesDir
 		return;
 	}
 
-	if (Existing.State == TEXT("bind-failed"))
+	if (Existing.State == UEMCPWire::BridgeState::BindFailed)
 	{
 		// The whole point of that record is to outlive the process that wrote
-		// it. Removing it here would delete the answer to the question the user
-		// is about to ask.
+		// it: it answers the question the user is about to ask.
 		UE_LOG(LogMCPBridge, Log,
 			TEXT("[UE-MCP] Keeping the bind-failed instance record at %s so the failure stays diagnosable."),
 			*FilePath);
@@ -212,31 +249,19 @@ bool FMCPBridgeStateFiles::IsPortAccepting(int32 Port, int32 TimeoutMilliseconds
 		return false;
 	}
 
-#if PLATFORM_WINDOWS
 	// Refcounted per process, so asking again from here is safe even though the
 	// server thread has already asked.
-	WSADATA WsaData;
-	if (WSAStartup(MAKEWORD(2, 2), &WsaData) != 0)
+	if (!MCPSocket::Startup())
 	{
 		return false;
 	}
-	SOCKET Sock = socket(AF_INET, SOCK_STREAM, 0);
-	if (Sock == INVALID_SOCKET)
+	const FMCPSocketHandle Sock = socket(AF_INET, SOCK_STREAM, 0);
+	if (Sock == MCP_INVALID_SOCKET)
 	{
-		WSACleanup();
+		MCPSocket::Cleanup();
 		return false;
 	}
-	u_long NonBlocking = 1;
-	ioctlsocket(Sock, FIONBIO, &NonBlocking);
-#else
-	int32 Sock = socket(AF_INET, SOCK_STREAM, 0);
-	if (Sock < 0)
-	{
-		return false;
-	}
-	const int32 Flags = fcntl(Sock, F_GETFL, 0);
-	fcntl(Sock, F_SETFL, Flags | O_NONBLOCK);
-#endif
+	MCPSocket::SetNonBlocking(Sock);
 
 	sockaddr_in Addr;
 	FMemory::Memset(&Addr, 0, sizeof(Addr));
@@ -252,11 +277,7 @@ bool FMCPBridgeStateFiles::IsPortAccepting(int32 Port, int32 TimeoutMilliseconds
 	}
 	else
 	{
-#if PLATFORM_WINDOWS
-		const bool bInProgress = WSAGetLastError() == WSAEWOULDBLOCK;
-#else
-		const bool bInProgress = errno == EINPROGRESS;
-#endif
+		const bool bInProgress = MCPSocket::ConnectInProgress();
 		if (bInProgress)
 		{
 			fd_set WriteSet;
@@ -282,16 +303,12 @@ bool FMCPBridgeStateFiles::IsPortAccepting(int32 Port, int32 TimeoutMilliseconds
 		}
 	}
 
-#if PLATFORM_WINDOWS
-	closesocket(Sock);
-	WSACleanup();
-#else
-	close(Sock);
-#endif
+	MCPSocket::Close(Sock);
+	MCPSocket::Cleanup();
 	return bAccepting;
 }
 
-bool FMCPBridgeStateFiles::IsInstanceLive(const FMCPInstanceRecord& Record)
+bool FMCPBridgeStateFiles::IsInstanceLive(const FMCPInstanceRecord& Record, int32 OwnBoundPort)
 {
 	if (Record.Pid == 0)
 	{
@@ -301,21 +318,27 @@ bool FMCPBridgeStateFiles::IsInstanceLive(const FMCPInstanceRecord& Record)
 	{
 		return false;
 	}
-	if (Record.State == TEXT("bind-failed") || Record.Port <= 0)
+	if (Record.State == UEMCPWire::BridgeState::BindFailed || Record.Port <= 0)
 	{
 		// Nothing bound, so there is no address to test. The process being alive
 		// is the whole of what this record claims.
 		return true;
+	}
+	if (OwnBoundPort > 0 && Record.Port == OwnBoundPort)
+	{
+		// The pid was recycled and this bridge took the same deterministic port.
+		// Connecting would reach this bridge and prove nothing (#1633).
+		return false;
 	}
 	// The pid could have been recycled onto an unrelated process, in which case
 	// nothing is listening where the record says.
 	return IsPortAccepting(Record.Port, /*TimeoutMilliseconds*/ 250);
 }
 
-int32 FMCPBridgeStateFiles::ReapStaleInstanceRecords(const FString& InInstancesDir, const FString& OwnInstanceId)
+int32 FMCPBridgeStateFiles::ReapStaleInstanceRecords(const FString& InInstancesDir, const FString& OwnInstanceId, int32 OwnBoundPort)
 {
 	return ReapStaleInstanceRecords(InInstancesDir, OwnInstanceId,
-		[](const FMCPInstanceRecord& Record) { return FMCPBridgeStateFiles::IsInstanceLive(Record); });
+		[OwnBoundPort](const FMCPInstanceRecord& Record) { return FMCPBridgeStateFiles::IsInstanceLive(Record, OwnBoundPort); });
 }
 
 int32 FMCPBridgeStateFiles::ReapStaleInstanceRecords(
@@ -324,7 +347,8 @@ int32 FMCPBridgeStateFiles::ReapStaleInstanceRecords(
 	TFunctionRef<bool(const FMCPInstanceRecord&)> IsLive)
 {
 	TArray<FString> FileNames;
-	IFileManager::Get().FindFiles(FileNames, *FPaths::Combine(InInstancesDir, TEXT("*.json")), /*Files*/ true, /*Directories*/ false);
+	IFileManager::Get().FindFiles(FileNames,
+		*FPaths::Combine(InInstancesDir, FString(TEXT("*")) + UEMCPWire::StateFile::InstanceRecordSuffix), /*Files*/ true, /*Directories*/ false);
 
 	int32 Removed = 0;
 	for (const FString& FileName : FileNames)
@@ -365,6 +389,7 @@ int32 FMCPBridgeStateFiles::ReapStaleInstanceRecords(
 
 int32 FMCPBridgeStateFiles::ReadRequestedPort(const FString& FilePath, const FString& NormalizedProjectRoot, FString& OutDetail)
 {
+	namespace F = UEMCPWire::RequestedPortField;
 	OutDetail.Reset();
 
 	if (FilePath.IsEmpty() || !FPaths::FileExists(FilePath))
@@ -383,9 +408,9 @@ int32 FMCPBridgeStateFiles::ReadRequestedPort(const FString& FilePath, const FSt
 	}
 
 	double PortValue = 0.0;
-	if (!Parsed->TryGetNumberField(TEXT("port"), PortValue))
+	if (!Parsed->TryGetNumberField(F::Port, PortValue))
 	{
-		OutDetail = FString::Printf(TEXT("%s has no numeric 'port', so it was ignored."), *FilePath);
+		OutDetail = FString::Printf(TEXT("%s has no numeric '%s', so it was ignored."), *FilePath, F::Port);
 		return INDEX_NONE;
 	}
 
@@ -397,7 +422,7 @@ int32 FMCPBridgeStateFiles::ReadRequestedPort(const FString& FilePath, const FSt
 	}
 
 	FString RecordedRoot;
-	if (!Parsed->TryGetStringField(TEXT("projectRoot"), RecordedRoot) || RecordedRoot.IsEmpty())
+	if (!Parsed->TryGetStringField(F::ProjectRoot, RecordedRoot) || RecordedRoot.IsEmpty())
 	{
 		OutDetail = FString::Printf(
 			TEXT("%s names no project root, so there is no way to tell whether it was written for this project. Ignoring it."),
@@ -416,4 +441,168 @@ int32 FMCPBridgeStateFiles::ReadRequestedPort(const FString& FilePath, const FSt
 	}
 
 	return Port;
+}
+
+namespace
+{
+	/** This process's own instance record, describing the running plugin. */
+	FMCPInstanceRecord MakeInstanceRecord(const FMCPBridgeIdentity& Self, const TCHAR* State, int32 Port)
+	{
+		FMCPInstanceRecord Record;
+		Record.Port = Port;
+		Record.Pid = Self.Pid;
+		Record.InstanceId = Self.InstanceId;
+		Record.ProjectRoot = FMCPBridgeStateFiles::ThisProjectRoot();
+		Record.StartedAtUtc = Self.StartedAtUtc;
+		Record.EngineVersion = FEngineVersion::Current().ToString();
+		Record.ProtocolVersion = UEMCP_BRIDGE_PROTOCOL_VERSION;
+		Record.HandlerApiVersion = UEMCP_BRIDGE_API_VERSION;
+		Record.State = State;
+
+		// Where this plugin loaded from, so a client never assumes Plugins/UE_MCP_Bridge.
+		if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(UEMCPWire::BridgePluginName))
+		{
+			FString PluginDir = FPaths::ConvertRelativePathToFull(Plugin->GetBaseDir());
+			FPaths::NormalizeDirectoryName(PluginDir);
+			Record.PluginDir = PluginDir;
+			Record.InstallKind = FMCPBridgeStateFiles::InstallKindFor(PluginDir);
+			Record.PluginVersion = Plugin->GetDescriptor().VersionName;
+		}
+		return Record;
+	}
+
+	void PublishInstanceRecord(const FMCPBridgeIdentity& Self, const TCHAR* State, int32 Port)
+	{
+		const FString Dir = FMCPBridgeStateFiles::InstancesDir();
+		if (FMCPBridgeStateFiles::WriteInstanceRecord(Dir, MakeInstanceRecord(Self, State, Port)))
+		{
+			UE_LOG(LogMCPBridge, Log, TEXT("[UE-MCP] Instance record published: %s (state=%s, port=%d)"),
+				*FMCPBridgeStateFiles::RecordPath(Dir, Self.Pid), State, Port);
+		}
+	}
+
+	/** Is the instance that published this port.json still there? Asked only of a
+	 *  record another instance wrote, before publishing over it. */
+	bool PortLockfileOwnerIsLive(const FMCPPortLockfile& Owner, int32 OwnBoundPort)
+	{
+		FMCPInstanceRecord AsRecord;
+		AsRecord.Pid = Owner.Pid;
+		AsRecord.Port = Owner.Port;
+		AsRecord.InstanceId = Owner.InstanceId;
+		AsRecord.State = UEMCPWire::BridgeState::Listening;
+		return FMCPBridgeStateFiles::IsInstanceLive(AsRecord, OwnBoundPort);
+	}
+
+	void PublishPortLockfile(const FMCPBridgeIdentity& Self, int32 Port)
+	{
+		namespace F = UEMCPWire::PortLockfileField;
+		const FString FilePath = FMCPBridgeStateFiles::PortLockfilePath();
+
+		// #817: the write is owner-checked, the same way the delete is. One
+		// project directory has one port.json and two editors of that project
+		// have two ports, so publishing unconditionally re-aimed every client at
+		// whichever editor booted second. The newcomer's address is in its own
+		// instance record, where it cannot displace anyone.
+		FMCPPortLockfile Existing;
+		if (FMCPBridgeStateFiles::ReadPortLockfile(FilePath, Existing)
+			&& !Existing.InstanceId.IsEmpty() && Existing.InstanceId != Self.InstanceId
+			&& PortLockfileOwnerIsLive(Existing, Port))
+		{
+			UE_LOG(LogMCPBridge, Warning,
+				TEXT("[UE-MCP] Another editor of this project (instance %s) is still listening and owns %s, so this bridge did not publish over it. This bridge is on port %d and its address is in %s. Clients reading port.json will reach the other editor."),
+				*Existing.InstanceId, *FilePath, Port, *FMCPBridgeStateFiles::RecordPath(FMCPBridgeStateFiles::InstancesDir(), Self.Pid));
+			return;
+		}
+
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetNumberField(F::Port, Port);
+		Obj->SetNumberField(F::Pid, (double)Self.Pid);
+		Obj->SetStringField(F::StartedAt, Self.StartedAtUtc);
+		Obj->SetStringField(F::InstanceId, Self.InstanceId);
+		Obj->SetStringField(F::State, UEMCPWire::BridgeState::Listening);
+		// Clients built before port.json said `state` read this.
+		Obj->SetStringField(F::LegacyState, UEMCPWire::BridgeState::Listening);
+		Obj->SetNumberField(F::ProtocolVersion, (double)UEMCP_BRIDGE_PROTOCOL_VERSION);
+		Obj->SetNumberField(F::HandlerApiVersion, (double)UEMCP_BRIDGE_API_VERSION);
+
+		if (!FMCPBridgeStateFiles::PublishJson(FilePath, Obj))
+		{
+			UE_LOG(LogMCPBridge, Warning, TEXT("[UE-MCP] Failed to write port lockfile: %s"), *FilePath);
+			return;
+		}
+
+		// This instance is listening, so a bind-failure record an earlier start
+		// left no longer describes reality.
+		IFileManager::Get().Delete(*FMCPBridgeStateFiles::BridgeErrorPath(), /*RequireExists*/ false, /*EvenReadOnly*/ false, /*Quiet*/ true);
+
+		UE_LOG(LogMCPBridge, Log, TEXT("[UE-MCP] Port lockfile published: %s (port=%d, instance=%s)"),
+			*FilePath, Port, *Self.InstanceId);
+	}
+}
+
+void FMCPBridgeStateFiles::PublishListening(const FMCPBridgeIdentity& Self, int32 Port)
+{
+	PublishInstanceRecord(Self, UEMCPWire::BridgeState::Listening, Port);
+
+	// Swept here, once, by the next process that can prove them stale rather
+	// than by a timer, so a machine that crashes repeatedly does not accumulate
+	// a directory of dead editors.
+	const int32 Removed = ReapStaleInstanceRecords(InstancesDir(), Self.InstanceId, Port);
+	if (Removed > 0)
+	{
+		UE_LOG(LogMCPBridge, Log, TEXT("[UE-MCP] Removed %d stale bridge instance record(s)."), Removed);
+	}
+
+	PublishPortLockfile(Self, Port);
+}
+
+void FMCPBridgeStateFiles::PublishBindFailure(const FMCPBridgeIdentity& Self, int32 FirstPort, int32 LastPort, int32 ErrorCode)
+{
+	namespace F = UEMCPWire::BridgeErrorField;
+	const FString FilePath = BridgeErrorPath();
+
+	TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+	Obj->SetStringField(F::State, UEMCPWire::BridgeState::BindFailed);
+	// Clients built before bridge-error.json said `state` read this.
+	Obj->SetStringField(F::LegacyState, UEMCPWire::BridgeState::BindFailed);
+	Obj->SetNumberField(F::Pid, (double)Self.Pid);
+	Obj->SetStringField(F::StartedAt, Self.StartedAtUtc);
+	Obj->SetStringField(F::FailedAt, FDateTime::UtcNow().ToIso8601());
+	Obj->SetStringField(F::InstanceId, Self.InstanceId);
+	Obj->SetNumberField(F::FirstPortTried, FirstPort);
+	Obj->SetNumberField(F::LastPortTried, LastPort);
+	Obj->SetNumberField(F::ErrorCode, ErrorCode);
+	Obj->SetStringField(F::Detail, FString::Printf(
+		TEXT("The editor is running but its MCP bridge could not bind a port in [%d, %d]. Free one of those ports or pin another with bridge.port in ue-mcp.yml (or UE_MCP_PORT), then restart the editor."),
+		FirstPort, LastPort));
+
+	if (!PublishJson(FilePath, Obj))
+	{
+		UE_LOG(LogMCPBridge, Warning, TEXT("[UE-MCP] Failed to write bridge error record: %s"), *FilePath);
+	}
+
+	PublishInstanceRecord(Self, UEMCPWire::BridgeState::BindFailed, /*Port*/ 0);
+}
+
+void FMCPBridgeStateFiles::RetractOwn(const FMCPBridgeIdentity& Self)
+{
+	const FString FilePath = PortLockfilePath();
+	if (FPaths::FileExists(FilePath))
+	{
+		// Only take away a record this instance wrote: an editor that never
+		// listened used to delete a live editor's record on its way out.
+		FMCPPortLockfile Owner;
+		ReadPortLockfile(FilePath, Owner);
+		if (Owner.InstanceId != Self.InstanceId)
+		{
+			UE_LOG(LogMCPBridge, Log, TEXT("[UE-MCP] Leaving port lockfile alone: it belongs to instance %s, not %s"),
+				Owner.InstanceId.IsEmpty() ? TEXT("(unknown)") : *Owner.InstanceId, *Self.InstanceId);
+		}
+		else if (IFileManager::Get().Delete(*FilePath))
+		{
+			UE_LOG(LogMCPBridge, Log, TEXT("[UE-MCP] Port lockfile removed: %s"), *FilePath);
+		}
+	}
+
+	DeleteOwnInstanceRecord(InstancesDir(), Self.Pid, Self.InstanceId);
 }

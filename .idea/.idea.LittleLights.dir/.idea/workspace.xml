@@ -5,22 +5,273 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="fcf041f5-a2a9-45b3-ba1d-2444c1c207cf" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-animation/SKILL.md" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/skills/ue-mcp-animation/SKILL.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-animation/ue-mcp.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-blueprint/ue-mcp.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-epic-routing/SKILL.md" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/skills/ue-mcp-epic-routing/SKILL.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-epic-routing/ue-mcp.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-native-cpp/SKILL.md" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/skills/ue-mcp-native-cpp/SKILL.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-native-cpp/ue-mcp.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-niagara/SKILL.md" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/skills/ue-mcp-niagara/SKILL.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-niagara/ue-mcp.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-workflow/SKILL.md" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/skills/ue-mcp-workflow/SKILL.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/skills/ue-mcp-workflow/ue-mcp.yml" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights.dir/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.LittleLights.dir/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights/.idea/.name" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights/.idea/encodings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights/.idea/indexLayout.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.LittleLights/.idea/vcs.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/CLAUDE.md" beforeDir="false" afterPath="$PROJECT_DIR$/CLAUDE.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Content/UIX/Tutorial/CrossOver_Vid.uasset" beforeDir="false" afterPath="$PROJECT_DIR$/Content/UIX/Tutorial/CrossOver_Vid.uasset" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Content/UIX/Tutorial/CrouchUnderTut_Vid.uasset" beforeDir="false" afterPath="$PROJECT_DIR$/Content/UIX/Tutorial/CrouchUnderTut_Vid.uasset" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Content/UIX/Tutorial/JumpOverTut_Vid.uasset" beforeDir="false" afterPath="$PROJECT_DIR$/Content/UIX/Tutorial/JumpOverTut_Vid.uasset" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Content/UIX/Tutorial/beastscape.uasset" beforeDir="false" afterPath="$PROJECT_DIR$/Content/UIX/Tutorial/beastscape.uasset" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/LittleLights.uproject" beforeDir="false" afterPath="$PROJECT_DIR$/LittleLights.uproject" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Source/LittleLights/Private/PlayerCharacter.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Source/LittleLights/Private/PlayerCharacter.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/batchBuld.bat" beforeDir="false" afterPath="$PROJECT_DIR$/batchBuld.bat" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/global.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/Assets3D/Lucas/Animations_CtrlRig/Lucas_CtrlRig_Test.uasset" beforeDir="false" afterPath="$PROJECT_DIR$/Content/Assets3D/Lucas/Animations_CtrlRig/Lucas_CtrlRig_Test.uasset" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/NATIVE_RUNTIME_VISIBILITY.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/NATIVE_STATIC_MESH_USAGE_PROGRESS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/README_MassHandlers.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeParamEcho.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeParamEcho.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeServer.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeServer.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeServer.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeServer.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeStateFiles.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeStateFiles.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeStateFiles.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/BridgeStateFiles.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/EngineStatusHooks.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/EngineStatusHooks.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/GameThreadExecutor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/GameThreadExecutor.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/GameThreadExecutor.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/GameThreadExecutor.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerJsonProperty.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerJsonProperty.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerPoseSearchSchema.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerPropertyText.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerPropertyText.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerRegistry.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerRegistry.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerRegistry.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerRegistry.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/HandlerStateTreeSchema.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_ControlRig.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_ControlRigSequencer.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_Depth.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_IKRetargeterAuthoring.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_IKRigAuthoring.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_MotionMatching.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_Pose.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_Sequence.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_SkeletalLive.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_Skeleton.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_StateMachine.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AnimationHandlers_Validation.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_BulkProperties.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_BulkRead.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_BulkRead.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_BulkUpsert.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Enum.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Geometry.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Geometry.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_GeometryScript.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Graph.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Hygiene.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Import.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Mesh.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_MeshBoolean.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_MeshBoolean.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Redirectors.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_RenderTarget.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Sockets.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Struct.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_Subobject.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AssetHandlers_UV.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers_Depth.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers_MetaSound.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers_MetaSoundRead.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers_Mixing.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/AudioHandlers_SoundCue.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Collision.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Collision.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Depth.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Functions.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Graph.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Internal.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Properties.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_Search.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/BlueprintHandlers_UserTypes.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ChooserHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ChooserHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ChooserHandlers_Nested.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DemoHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DemoHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DialogHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DialogHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DiffHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/DiffHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_Build.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_OpenEditors.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_PIE.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_PIERuntime.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_Profiling.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_RuntimeVisibility.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EditorHandlers_ViewportControl.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EpicHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/EpicHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FabHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FabHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FoliageHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FoliageHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FoliageHandlers_Batch.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/FoliageHandlers_Depth.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_BTAuthoring.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_BTRuntime.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_BehaviorTree.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_EQS.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_Input.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_InputRuntime.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_Mass.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GameplayHandlers_Perception.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GasHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GasHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GasHandlers_Abilities.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GasHandlers_Runtime.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/GasHandlers_Snapshot.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/HandlerEditorState.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/HandlerEditorState.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LandscapeHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LandscapeHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LandscapeHandlers_Sculpt.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_BatchWrite.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Convert.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Inspection.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_InstanceProjection.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_InstanceProjection_Internal.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Lights.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_MultiLevel.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_PostProcess.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Query.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Refresh.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Save.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Spatial.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Trace.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Transient.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_Volumes.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_WorldPartition.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LevelHandlers_WorldPartitionSettings.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LockHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/LockHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MassHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MassHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers_Advanced.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers_Build.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers_Function.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers_Graph.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/MaterialHandlers_RVT.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NetworkingHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NetworkingHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NiagaraHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NiagaraHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NiagaraHandlers_Advanced.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/NiagaraHandlers_Compile.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/PCGHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/PCGHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/PhysicsHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/PhysicsHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ProjectHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ProjectHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ProjectHandlers_Plugins.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ReflectionHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ReflectionHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/ReflectionHandlers_Schema.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SequencerHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SequencerHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SequencerHandlers_Internal.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SkeletalMeshHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SkeletalMeshHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SplineHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/SplineHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/StateTreeHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/StateTreeHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/StateTreeHandlers_Depth.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_Animation.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_CommonUI.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_Extraction.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_Interaction.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_Properties.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Handlers/WidgetHandlers_RuntimeState.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/MCPExternalRegistry.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/MCPExternalRegistry.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ActorSelectorTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ActorSelectorTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationControlRigTimelineTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationControlRigTimelineTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationPoseTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationPoseTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationSkeletonCreateTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AnimationSkeletonCreateTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetBulkReadTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetBulkReadTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetBulkUpsertTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetBulkUpsertTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetDeleteGuardTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetDeleteGuardTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetGraphReadTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetGraphReadTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetPathResolutionTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetPathResolutionTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetPropertyPersistTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetPropertyPersistTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetSubobjectTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/AssetSubobjectTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BehaviorTreeAuthoringTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BehaviorTreeAuthoringTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BehaviorTreeNodeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BehaviorTreeNodeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BlueprintHandlerSurfaceTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BlueprintHandlerSurfaceTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BlueprintTransactionalNodeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BlueprintTransactionalNodeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BridgeProtocolTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/BridgeProtocolTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/CollisionQueryTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/CollisionQueryTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/DataTableRowWriteTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/DataTableRowWriteTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/DialogBlockingWindowTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/DialogBlockingWindowTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/EditorFunctionCallTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/EditorFunctionCallTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/FoliageBatchTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/FoliageBatchTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/GasLiveAttributeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/GasLiveAttributeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ImcPersistenceTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ImcPersistenceTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LandscapeSampleTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LandscapeSampleTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelBatchWriteTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelBatchWriteTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelComponentTreeInstanceCountTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelComponentTreeInstanceCountTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelConvertBrushesTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelConvertBrushesTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelInstanceProjectionTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelInstanceProjectionTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelPlaceVolumeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelPlaceVolumeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelPostProcessOverrideTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelPostProcessOverrideTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelQueryComponentsTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelQueryComponentsTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelRefreshTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelRefreshTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelSaveReportTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelSaveReportTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelScriptHandlersTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelScriptHandlersTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelStaticMeshUsageTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelStaticMeshUsageTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelTraceWorldScopeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelTraceWorldScopeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelTransientActorTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelTransientActorTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelWorldPartitionSettingsTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LevelWorldPartitionSettingsTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LivePostProcessAnimBlueprintTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/LivePostProcessAnimBlueprintTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MCPInstancedStructPathTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MCPInstancedStructPathTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MaterialBuildTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MaterialBuildTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MaterialGraphReadTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MaterialGraphReadTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MeshBooleanTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MeshBooleanTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MeshGeometryTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/MeshGeometryTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/NativeStructFPrefixTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/NativeStructFPrefixTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/OpenAssetEditorTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/OpenAssetEditorTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/PackageSaveExtensionTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/PackageSaveExtensionTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/PackageWriteGuardTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/PackageWriteGuardTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/RuntimeVisibilityTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/RuntimeVisibilityTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SequencerHandlerTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SequencerHandlerTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SequencerScrubTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SequencerScrubTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SkeletonDiffTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SkeletonDiffTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SplineHandlersTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/SplineHandlersTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ViewportCameraHandlerTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/ViewportCameraHandlerTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/WidgetBlueprintResolveTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/WidgetBlueprintResolveTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/WidgetExtractSubtreeTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/Tests/WidgetExtractSubtreeTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/UE_MCP_Bridge.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Private/UE_MCP_Bridge.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/HandlerAssetCreate.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/HandlerFunctionCall.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/HandlerPagination.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/HandlerQuery.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/HandlerUtils.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/JsonSerializer.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/JsonSerializer.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/MCPEngineCompat.h" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/MCPHandlerRegistration.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/Public/MCPHandlerRegistration.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/UE_MCP_Bridge.Build.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_Bridge/UE_MCP_Bridge.Build.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Private/MCPEngineStatus.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Private/MCPEngineStatus.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Private/Tests/MCPEngineStatusTests.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Private/Tests/MCPEngineStatusTests.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Public/MCPEngineStatus.h" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/Public/MCPEngineStatus.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/UE_MCP_BridgeStatus.Build.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/Source/UE_MCP_BridgeStatus/UE_MCP_BridgeStatus.Build.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/UE_MCP_Bridge.uplugin" beforeDir="false" afterPath="$PROJECT_DIR$/Plugins/UE_MCP_Bridge/UE_MCP_Bridge.uplugin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ue-mcp.yml" beforeDir="false" afterPath="$PROJECT_DIR$/ue-mcp.yml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -34,7 +285,6 @@
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="HighlightingSettingsPerFile">
-    <setting file="cidr-memory-view://0" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/.mcp.json" root0="FORCE_HIGHLIGHTING" />
   </component>
   <component name="ProjectColorInfo">{
@@ -147,6 +397,12 @@
       <workItem from="1791394743098" duration="6950000" />
       <workItem from="1792026433716" duration="2869000" />
       <workItem from="1792287773515" duration="9194000" />
+      <workItem from="1792358104688" duration="9518000" />
+      <workItem from="1796000274756" duration="349000" />
+      <workItem from="1796260730767" duration="1947000" />
+      <workItem from="1796517964814" duration="2389000" />
+      <workItem from="1797310242199" duration="1574000" />
+      <workItem from="1797451358590" duration="9273000" />
     </task>
     <servers />
   </component>
@@ -172,6 +428,16 @@
           <properties exception="System.Threading.ThreadAbortException" breakIfHandledByOtherCode="false" displayValue="System.Threading.ThreadAbortException" />
           <option name="timeStamp" value="3" />
         </breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/Source/LittleLights/Personaje.cpp</url>
+          <line>161</line>
+          <option name="timeStamp" value="4" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/Source/LittleLights/Personaje.cpp</url>
+          <line>158</line>
+          <option name="timeStamp" value="5" />
+        </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>
   </component>

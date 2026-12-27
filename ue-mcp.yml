@@ -3,7 +3,7 @@ ue-mcp:
   disable:
     - feedback
   nativeTools:
-    enabled: false
+    enabled: true
   contentRoots:
     - /Game/
 tasks: {}
