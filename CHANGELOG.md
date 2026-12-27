@@ -10,10 +10,11 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-12-07
+Última actualización: 2026-12-26
 
 ### Reciente
 
+- Fix del botón de salir en `WBP_PauseMenu`: ahora guarda la partida (`SaveGameAndCapturePlayer`) y cierra el juego al completarse el guardado. Pendiente probarlo en PIE/standalone.
 - `BP_TutorialManager_Base` migrado a C++ (`ALL_TutorialManager`): BeginPlay, carga de DataTable, ShowDialogue/ShowNextDialogue, secuencia, panel, bloqueo de movimiento y cierre viven en C++. El Blueprint queda con dos hooks UI y un stub `Close Dialogue` para la secuencia.
 - Fix de cierre de diálogo: `CloseDialogue` cierra siempre la ventana (antes no hacía nada si `DialogueActivated` era true). `KeepDialogueWindow` ahora conserva la ventana; los flags de playback se guardan siempre.
 - Optimización de diálogo: caché `TMap` de DataTable, referencias/derivados cacheados, bind único de delegates, creación lazy del contenedor cuando el PlayerController aparece después de BeginPlay.
@@ -34,6 +35,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### Pendiente
 
+- `ALL_GameModeBase::StartBeastTimer` y `SpawnBeast_Debug` llaman a `SpawnBeast_Implementation` (vacía) y se saltan el override de Blueprint. Llamar a `SpawnBeast()` directamente: el Blueprint ya aplica el delay `TimeToBeast`.
 - Eliminar `Stamine`/`CurrentStamine` de `APlayerCharacter` cuando se rewireen los consumidores restantes (`LLGame_HUD`, `MainPlayer_DebugHUD`, BPs). Hoy son espejo de solo lectura sincronizado desde la ability.
 - Opcional: que "Nueva partida" en el menú llame `ULLGameManager::DeleteSaveGame()` para reiniciar también el estado en memoria (hoy solo se reinicia al borrar el save desde el menú dev).
 
@@ -45,6 +47,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### 2026-12
 
+- **2026-12-26** — `WBP_PauseMenu`: el botón de salir solo se suscribía a `OnSaveGameCompleted` y nada iniciaba el guardado. Ahora llama a `SaveGameAndCapturePlayer` tras el bind y el callback solo ejecuta `Quit Game`. Compila sin errores; falta prueba en juego. Verificación de la auditoría del 2026-12-16: el mismatch `TargetActor`/`TargetPlayer` es un falso positivo (`BP_AIBeastController` usa `BT_AIBeast_3` con `BB_AIBeast_2`, que sí tiene `TargetActor`). Sigue: corregir el timer de `SpawnBeast`.
 - **2026-12-07** — Migración de `BP_TutorialManager_Base` a `ALL_TutorialManager` (C++). Se movieron BeginPlay, caché de DataTable, `ShowDialogue`/`ShowNextDialogue`, `DialogueEnded`, `CloseDialogue`, panel tutorial, secuencia, movimiento y Tick. Las funciones que los hijos/secuencias sobreescriben (`ShowDialogue`, `ShowNextDialogue`, `ShowPanel`, `PauseSequence`, `PlaySequence`) pasaron a `BlueprintNativeEvent`; `ShowTutorialWidget` se publica al Blueprint por reflexión y los hooks UI quedan en BP. Fixes: cierre de diálogo con `DialogueActivated` true, `KeepDialogueWindow` real, flags de playback siempre asignados, creación lazy del widget cuando el controller aún no existe, y recompilación del director BP de `IntroTutoA_01`. Verificado con build UBT y standalone en `Tutorial_A_03` (`DialogueDisplaying 0`, sin errores).
 - **2026-12-05** — Sprint y stamina migrados de `BP_Sprint_Ability` a C++. `ULL_Sprint_Ability` ahora aplica `MaxWalkSpeed` (`SprintSpeed` 700 al correr, `WalkSpeed` 400 al soltar/agotar) y maneja stamina (drain 1/s, recovery 0.4/s, clamp 0..`MaxStamine` 8, respeta `bInfiniteSprint`), emitiendo `OnStamineChanged` desde C++. `APlayerCharacter` expone `WalkSpeed` y `ResetWalkSpeed()`; `SprintAction`/`SprintCancelled` solo arrancan/paran la ability por nombre y los tags (`GrantsTags`/`BlockedTags` en `CanStart`) siguen siendo la compuerta configurable en BP.
   - Lecciones: `AddMovementInput` clampa la escala a 1, la velocidad real es `UCharacterMovementComponent::MaxWalkSpeed`. `Update` es `BlueprintNativeEvent`, así que un evento en BP reemplaza el `Update_Implementation` nativo; se agregaron hooks virtuales planos `OnAbilityStarted`/`OnAbilityStopped`/`NativeTick` (llamados por `ULL_AbilityComponent`) que Blueprint no puede saltarse. `IsNativeActive()` respalda el stop cuando BP no corrió el start nativo.
