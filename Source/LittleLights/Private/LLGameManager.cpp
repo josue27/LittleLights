@@ -12,9 +12,49 @@
 #include "GameFramework/PlayerController.h"
 
 
+namespace
+{
+	const ELLMapsIndexEntry TotemLevels[] =
+	{
+		ELLMapsIndexEntry::Level1,
+		ELLMapsIndexEntry::Level2,
+		ELLMapsIndexEntry::Level3
+	};
+}
+
 void ULLGameManager::LevelCompleted(ELLMapsIndexEntry InLevel)
 {
-	 GameSave.LevelsCompleted = InLevel;
+	GameSave.LevelsCompleted = InLevel;
+	RegisterCompletedTotem(InLevel);
+}
+
+void ULLGameManager::RegisterCompletedTotem(ELLMapsIndexEntry InLevel)
+{
+	for (const ELLMapsIndexEntry TotemLevel : TotemLevels)
+	{
+		if (TotemLevel == InLevel)
+		{
+			GameSave.CompletedTotems.AddUnique(InLevel);
+			return;
+		}
+	}
+}
+
+bool ULLGameManager::IsTotemCompleted(ELLMapsIndexEntry TotemLevel) const
+{
+	return GameSave.CompletedTotems.Contains(TotemLevel);
+}
+
+bool ULLGameManager::AreAllTotemsCompleted() const
+{
+	for (const ELLMapsIndexEntry TotemLevel : TotemLevels)
+	{
+		if (!IsTotemCompleted(TotemLevel))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 void ULLGameManager::LevelChanged(ELLMapsIndexEntry InLevel)
@@ -184,6 +224,8 @@ void ULLGameManager::LoadGame()
 		if (ULLCustomSaveGame* LoadedGenericSave = Cast<ULLCustomSaveGame>(LoadedSaveGame))
 		{
 			GameSave = LoadedGenericSave->GameData;
+			//Saves made before CompletedTotems existed only know the last completed level.
+			RegisterCompletedTotem(GameSave.LevelsCompleted);
 			InLevelCompleted = LoadedGenericSave->GameData.LevelsCompleted;
 			CurrentLevel = LoadedGenericSave->GameData.InLevel;
 			OnLoadGameCompleted.Broadcast(true);

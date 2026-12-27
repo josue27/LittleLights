@@ -42,6 +42,10 @@ struct FLLGameSaveData
 
 	UPROPERTY(BlueprintReadWrite)
 	ELLMapsIndexEntry LevelsCompleted ;//Witch level user has completed
+
+	//Totems the user has completed, in any order. LevelsCompleted only holds the last one.
+	UPROPERTY(BlueprintReadWrite)
+	TArray<ELLMapsIndexEntry> CompletedTotems;
 	
 	UPROPERTY(BlueprintReadWrite)
 	ELLMapsIndexEntry InLevel = ELLMapsIndexEntry::TutorialA;//Witch level should we load;
@@ -89,6 +93,7 @@ struct FLLGameSaveData
 	FLLGameSaveData()
 	{
 		LevelsCompleted = ELLMapsIndexEntry::TutorialA;
+		CompletedTotems.Empty();
 		InLevel = ELLMapsIndexEntry::TutorialA;
 		InitialEntranceCompleted = false;
 		PlayerLocation = FVector::Zero();
