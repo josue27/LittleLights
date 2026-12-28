@@ -32,6 +32,13 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void LevelCompleted(ELLMapsIndexEntry InLevel);
 
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="LL | Totems")
+	bool IsTotemCompleted(ELLMapsIndexEntry TotemLevel) const;
+
+	/** True once totems A, B and C are done, whatever the order. */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="LL | Totems")
+	bool AreAllTotemsCompleted() const;
+
 	UFUNCTION(BlueprintCallable)
 	void LevelChanged(ELLMapsIndexEntry InLevel);
 	
@@ -79,6 +86,9 @@ public:
 
 	UPROPERTY(BlueprintReadOnly)
 	ELLMapsIndexEntry CurrentLevel;
+
+private:
+	void RegisterCompletedTotem(ELLMapsIndexEntry InLevel);
 
 	
 };
