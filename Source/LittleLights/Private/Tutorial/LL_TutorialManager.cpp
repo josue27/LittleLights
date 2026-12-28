@@ -107,7 +107,6 @@ void ALL_TutorialManager::LoadDialogue()
 	}
 
 	for (const FName& RowName : DialoguesDT->GetRowNames())
-	for (const FName& RowName : DialoguesDT->GetRowNames())
 	{
 		if (const FLL_Dialogue* Row = DialoguesDT->FindRow<FLL_Dialogue>(RowName, TEXT("LL_TutorialManager"), false))
 		{
