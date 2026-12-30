@@ -173,6 +173,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 		void RestoreDiscoveredState();
 
+	/** Marks the saved pieces as delivered and replays them on the HUD, which only counts events. */
+	void RestoreDeliveredPieces(const TArray<TottemPieceType>& DeliveredPieces);
+
 	UFUNCTION(BlueprintCallable)
 	void ShowTotemPiecePaths();
 
@@ -276,6 +279,7 @@ private:
 	FTimerHandle ShowPiecesTimerHandle;
 	FTimerHandle BeaconDelayTimerHandle;
 	FTimerHandle RestoreVisibilityTimerHandle;
+	FTimerHandle RestoreCompletionTimerHandle;
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

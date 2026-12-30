@@ -244,12 +244,9 @@ void ALL_Tottem::AddTotemPiece_Implementation(APlayerCharacter* InstigatorPlayer
 			if(PlayerTotemPiece->PieceType == TotemPieces[i].PieceType   && !TotemPieces[i].Delivered)
 			{
 				ALL_PlayerState* PS = Cast<ALL_PlayerState>(Player->GetPlayerState());
-				if(PS)
+				if(PS && LLPlayerController)
 				{
-					PS->RemoveTotemPiece();
-					UE_LOG(LogTemp,Warning,TEXT(" PS"));
 					LLPlayerController->TotemPiecesDeliveredHUD();
-
 				}
 			
 				TotemPieces[i].Delivered = true;
@@ -273,6 +270,13 @@ void ALL_Tottem::AddTotemPiece_Implementation(APlayerCharacter* InstigatorPlayer
 		}
 	}
 	InstigatorPlayer->TottemPieces.Empty();
+
+	//Reset the carried count once, after the loop. The HUD fills one more slot every time it is told
+	//about a count above zero, so removing pieces one by one marked slots that were never picked up.
+	if (ALL_PlayerState* PS = Cast<ALL_PlayerState>(InstigatorPlayer->GetPlayerState()))
+	{
+		PS->ClearTotemPieces();
+	}
 
 	if (ULLGameManager* GameManager = GetGameInstance()->GetSubsystem<ULLGameManager>())
 	{
@@ -551,6 +555,60 @@ void ALL_Tottem::RestoreDiscoveredState()
 	}
 
 	RestoreVisibilityTimerHandle = GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &ALL_Tottem::RefreshRestoredPieceVisibility));
+}
+
+void ALL_Tottem::RestoreDeliveredPieces(const TArray<TottemPieceType>& DeliveredPieces)
+{
+	LLPlayerController = LLPlayerController == nullptr ? Cast<ALL_PlayerControllerBase>(UGameplayStatics::GetPlayerController(this, 0)) : LLPlayerController;
+	LLPlayerState = LLPlayerState == nullptr ? Cast<ALL_PlayerState>(UGameplayStatics::GetPlayerState(this, 0)) : LLPlayerState;
+
+	int32 NumDelivered = 0;
+	for (FTottemPieceState& State : TotemPieces)
+	{
+		if (!DeliveredPieces.Contains(State.PieceType))
+		{
+			continue;
+		}
+
+		State.Delivered = true;
+		++NumDelivered;
+
+		if (State.TotemPiecePlaced)
+		{
+			State.TotemPiecePlaced->SetActorHiddenInGame(true);
+			State.TotemPiecePlaced->SetActorEnableCollision(false);
+		}
+		//Same events as a real pick up and delivery, so the HUD slot ends up filled and dimmed.
+		if (LLPlayerState && LLPlayerController)
+		{
+			LLPlayerState->AddTotemPiece();
+			LLPlayerState->RemoveTotemPiece();
+			LLPlayerController->TotemPiecesDeliveredHUD();
+		}
+	}
+
+	//Look the pieces up by their own type. In Totem B and C the A and B slots reference each other's
+	//piece, so going through the slot removed a piece that was still missing.
+	TArray<AActor*> PieceActors;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ATottem_Piece::StaticClass(), PieceActors);
+	for (AActor* Actor : PieceActors)
+	{
+		ATottem_Piece* Piece = Cast<ATottem_Piece>(Actor);
+		if (Piece && DeliveredPieces.Contains(Piece->PieceType))
+		{
+			Piece->SetActorHiddenInGame(true);
+			Piece->SetActorEnableCollision(false);
+			Piece->bTaken = true;
+			Piece->bDelivered = true;
+		}
+	}
+
+	//The save is written on delivery, before the completion runs. Without this, continuing after the
+	//last delivery leaves the totem unfinished and the exit door locked for good.
+	if (TotemPieces.Num() > 0 && NumDelivered == TotemPieces.Num())
+	{
+		GetWorldTimerManager().SetTimer(RestoreCompletionTimerHandle, this, &ALL_Tottem::TotemCompletion, 1.0f, false);
+	}
 }
 
 void ALL_Tottem::RefreshRestoredPieceVisibility()
@@ -949,12 +1007,13 @@ void ALL_Tottem::ActivateFragmentsAndSpawnBeasts()
 {
 	for (const FTottemPieceState& State : TotemPieces)
 	{
-		if (State.Delivered || !State.TotemPice)
+		if (!State.TotemPice || State.TotemPice->bDelivered)
 		{
 			continue;
 		}
 
-		if (InvokeActorBoolFunction(State.TotemPice, FName(TEXT("Activate")), true))
+		//A piece restored in the player's hands must not show up in the level again, but it still brings its beast.
+		if (State.TotemPice->bTaken || InvokeActorBoolFunction(State.TotemPice, FName(TEXT("Activate")), true))
 		{
 			if (ALL_GameModeBase* GM = Cast<ALL_GameModeBase>(UGameplayStatics::GetGameMode(GetWorld())))
 			{

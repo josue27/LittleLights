@@ -34,7 +34,12 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-	
+	/** Keeps a hub door closed when the totem of the level behind it is already completed. */
+	void LockIfLevelCompleted();
+
+	UFUNCTION()
+	void OnSaveLoaded(bool bSuccess);
+
 
 public:	
 	// Called every frame
