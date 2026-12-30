@@ -34,3 +34,9 @@ bool ALL_PlayerState::RemoveTotemPiece()
 
 	return  true;
 }
+
+void ALL_PlayerState::ClearTotemPieces()
+{
+	levelPieces = 0;
+	OnPiecesCountChanged.Broadcast(this,levelPieces);
+}
