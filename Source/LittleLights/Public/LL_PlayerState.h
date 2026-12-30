@@ -41,6 +41,10 @@ protected:
 	UFUNCTION(BlueprintCallable,Category="State")
 	bool RemoveTotemPiece();
 
+	/** The player no longer carries any piece. Broadcasts the change once. */
+	UFUNCTION(BlueprintCallable,Category="State")
+	void ClearTotemPieces();
+
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "LevelState")
 		int32 LevelPiecesToFind = 0;

@@ -104,22 +104,7 @@ void ALL_GameModeBase::RestoreLevelProgress()
 			Totem->RestoreDiscoveredState();
 		}
 
-		for (FTottemPieceState& State : Totem->TotemPieces)
-		{
-			if (GameManager->GameSave.DeliveredPieces.Contains(State.PieceType))
-			{
-				State.Delivered = true;
-				if (State.TotemPiecePlaced)
-				{
-					State.TotemPiecePlaced->SetActorHiddenInGame(true);
-					State.TotemPiecePlaced->SetActorEnableCollision(false);
-				}
-				if (State.TotemPice)
-				{
-					State.TotemPice->SetActorHiddenInGame(true);
-				}
-			}
-		}
+		Totem->RestoreDeliveredPieces(GameManager->GameSave.DeliveredPieces);
 	}
 
 	// 2. Posicion del jugador
