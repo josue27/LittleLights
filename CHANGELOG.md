@@ -14,6 +14,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### Reciente
 
+- Pantalla de carga en todos los cambios de mapa (`ULLLoadingScreenSubsystem`): el nivel no arranca hasta que sus subniveles iniciales están cargados y visibles.
 - Fix del foco en los menús: con Settings abierto, las flechas y Enter ya no mueven el menú principal ni el de pausa que quedan detrás, y un clic en una zona vacía del menú principal ya no quita la selección.
 - Nuevo aspecto del menú principal ("Runa"): opciones solo con texto, la elegida en cian con brillo y una runa a la izquierda. La advertencia de partida nueva aparece en el lugar de la lista, sin fondo oscuro. El botón DEV queda oculto.
 - Play en el menú principal empieza una partida limpia. Si hay partida guardada, antes muestra la advertencia `WBP_NewGameWarning`.
@@ -50,6 +51,10 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### 2026-12
 
+- **2026-12-30** — Pantalla de carga entre niveles. Al pasar de Tutorial C a Tutorial B, el juego arrancaba y el jugador ya caminaba unos 4 segundos antes de que apareciera el escenario. Unreal solo espera a los subniveles "Always Loaded" y `Tutorial_B_03_Environment` usa el método "Blueprint". `ULLLoadingScreenSubsystem` (C++) muestra "LOADING" con el estilo del menú Runa antes de cada carga de mapa, espera a los subniveles iniciales antes de `BeginPlay` y no se quita hasta que también estén listos los que pide el nivel al arrancar, por ejemplo al continuar una partida dentro de la zona del golem. No cambia mapas ni Blueprints.
+  - Verificado con build UBT y por script: Tutorial C a B (también dentro del editor), los botones Play y Continue, la base, los tres tótems, el mapa final y el menú.
+  - La pantalla queda fija, sin animación, mientras el mapa carga. Falta probarla a mano y en un build empaquetado.
+  - Pendiente: dentro de Tutorial B, al entrar caminando a la zona del golem, su escenario (`Tutorial_B_03_Enviro_GolemBase`) aparece cerca de 1 segundo después. Es un cambio dentro del mismo nivel y no pasa por esta pantalla.
 - **2026-12-30** — Foco en los menús. El botón Settings solo hacía visible `WBP_Options`: el foco seguía en el menú de atrás y Enter podía activar Exit Game o, en pausa, Quit Game. Ahora `WBP_MenuPrincipal` y `WBP_PauseMenu` escuchan `OnVisibilityChanged` del panel: al abrirse, la lista de atrás deja de recibir entrada y el foco pasa a Close; al cerrarse, vuelve a la opción que lo abrió. En el menú principal, un clic en una zona vacía daba el foco a la ventana del juego. Ahora el menú recibe ese clic y `OnFocusReceived` devuelve el foco a la última opción elegida (`LastFocus`, que se actualiza con el nuevo evento `OnSelected` de `WBP_ButtonMenu`)
   - Probado con teclado, mando y ratón simulados en el editor. Desde pausa, Quit Game y Main Menu siguen guardando antes de salir. Falta probar con un mando físico y la tecla Escape.
   - Pendiente: al pasar del teclado al mando, la primera pulsación de A no hace nada. En el menú de pausa, el clic en una zona vacía no se revisó.
