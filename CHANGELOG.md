@@ -54,6 +54,8 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 ### 2027-01
 
 - **2027-01-02** — Videos nuevos de agacharse y saltar en el Tutorial A, grabados por Josue. Falta verlos en los paneles dentro del juego.
+- **2027-01-01** — Textos en inglés corregidos en las cuatro imágenes del final (`Story_Final__01_01` a `Story_Final__04_01`, las que muestra `WBP_LevelCredits`). Los dibujos no cambian, y los ajustes de las texturas tampoco. Verificado en un proceso nuevo: los píxeles coinciden con los PNG de origen y las cuatro imágenes se ven bien dentro del widget. Falta ver el final completo jugando.
+- **2027-01-01** — Flecha de los paneles de ayuda en el azul del menú. El tinte de la fila `ArrowUp` de `DT_TextImgRows` pasa de turquesa a #A8F1FF, el mismo color del texto resaltado. La textura `ArrowWhite` y el tamaño no cambian.
 
 ### 2026-12
 
