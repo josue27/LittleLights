@@ -10,10 +10,11 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-12-30
+Última actualización: 2026-12-31
 
 ### Reciente
 
+- Ventana de opciones con el aspecto "Runa" del menú principal, la misma desde el menú y desde pausa.
 - Pantalla de carga en todos los cambios de mapa (`ULLLoadingScreenSubsystem`): el nivel no arranca hasta que sus subniveles iniciales están cargados y visibles.
 - Fix del foco en los menús: con Settings abierto, las flechas y Enter ya no mueven el menú principal ni el de pausa que quedan detrás, y un clic en una zona vacía del menú principal ya no quita la selección.
 - Nuevo aspecto del menú principal ("Runa"): opciones solo con texto, la elegida en cian con brillo y una runa a la izquierda. La advertencia de partida nueva aparece en el lugar de la lista, sin fondo oscuro. El botón DEV queda oculto.
@@ -53,6 +54,9 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 - **2026-12-31** — Azul del menú en los textos resaltados. El estilo `Highlight` de `DT_RichTextStyleSettings` pasa de turquesa a cian claro (#A8F1FF) con borde azul, como la opción elegida en `WBP_ButtonMenu`. Se aplica a los diálogos y a los paneles de ayuda. La fuente, el tamaño y el estilo `Default` no cambian. El icono de flecha de los paneles sigue turquesa porque es una imagen.
 - **2026-12-31** — Diálogo saltado en Tutorial B. Antes de la cueva de los golems, el índice 1 de `GolemBase` se reemplazaba por el 2 en menos de medio segundo. `BP_TutorialDialogueTrigger_Base` seguía activo durante el segundo que espera antes de destruirse, y la malla de Lucas podía tocar la zona dos veces: cada toque avanzaba un diálogo. Ahora el trigger pone `bEnabled` en falso al activarse, salvo que `bDestroyAfterActivation` sea falso. También evita que un panel de ayuda se abra dos veces. Verificado por script: los 14 diálogos de Tutorial B salen una vez y en orden, y los de Tutorial A y C siguen funcionando. Falta probarlo a mano.
+- **2026-12-31** — Dos fallos de Apply & Save en `WBP_Options`. Fuera del editor, con el sistema en inglés, la lista mostraba "1,920 x 1,080" y se guardaba una resolución de 1x1; ahora los números van sin separador de miles. La casilla Full Screen abría siempre desmarcada y guardar pasaba el juego a ventana; ahora abre según el modo actual (el modo sin bordes cuenta como pantalla completa). Probado por script en `-game`: pantalla completa, ventana y sin bordes, y guardar, volver a abrir el menú y ver los mismos valores. Falta probarlo a mano.
+- **2026-12-31** — `WBP_Options` y `WBP_AudioPanel` con el aspecto "Runa": fondo oscuro a pantalla completa, título en Spartan Bold, etiquetas en mayúsculas gris azulado, y lista, casillas y barra de audio con los colores del menú. Apply & Save y Close van en vertical, con runa. La fila con el foco o el ratón se pone en cian (`HighlightRow`) y el límite de FPS activo queda en cian (`HighlightFrameRate`), ambos llamados desde `Event Tick`. Navegación explícita entre filas para recorrerlas todas con flechas o mando. `WBP_ButtonMenu` no cambia, ni tampoco lo que hace cada ajuste.
+  - Probado por script: menú principal y pausa, teclado y mando simulados, 1920x1080 y 1280x720. Falta probarlo a mano.
 - **2026-12-31** — Ajuste de historia en `DT_Dialogues`. La bestia atacó a todo el campamento, no solo a un amigo de Lucas: el guía y los demás niños desaparecieron. La línea de Lucas sobre el ataque (`GolemBase`, bloque 6, línea 4) ahora lo dice así. Verificado comparando la tabla en un proceso nuevo; falta leerla en el juego.
 - **2026-12-30** — Mejora de los diálogos. `DT_Dialogues`: 24 líneas reescritas con las propuestas aprobadas por Josue, para dar más personalidad a los golems y acortar las explicaciones. Las dos líneas del chiste de los dibujos y el presupuesto (`GolemBase`, bloque 7) se quedan como estaban. Hablantes, IDs, orden y claves de localización no cambian. Verificado comparando la tabla en un proceso nuevo; falta leerlos en el juego.
 - **2026-12-30** — Corrección de textos en inglés en tres Blueprints. `BP_LL_TotemA_GameMode`: nombre de la zona ("THE QUIET TREES"), título y ayuda de la bestia. `BP_Tutorial_A_01`: ayuda para cruzar el árbol. `BP_Tutorial_B_02`: ayudas de cruzar, agacharse y saltar. Solo cambian los textos; la lógica y los demás valores por defecto siguen igual. Verificado cargando los Blueprints en un proceso nuevo; falta verlos en el juego.
