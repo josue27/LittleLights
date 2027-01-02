@@ -10,10 +10,11 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-12-31
+Última actualización: 2027-01-02
 
 ### Reciente
 
+- Videos nuevos en los paneles de agacharse y saltar del Tutorial A, sin textos de depuración. Sustituyen el contenido de `Content/Movies/CrouchUnderTut_Vid.mp4` y `JumpOverTut_Vid.mp4` con el mismo nombre, así que `WBP_TutorialPanel` no cambia. Los videos deben vivir en `Content/Movies` para entrar en la build empaquetada.
 - Ventana de opciones con el aspecto "Runa" del menú principal, la misma desde el menú y desde pausa.
 - Pantalla de carga en todos los cambios de mapa (`ULLLoadingScreenSubsystem`): el nivel no arranca hasta que sus subniveles iniciales están cargados y visibles.
 - Fix del foco en los menús: con Settings abierto, las flechas y Enter ya no mueven el menú principal ni el de pausa que quedan detrás, y un clic en una zona vacía del menú principal ya no quita la selección.
@@ -49,6 +50,10 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 - Save system: cerrar gaps detectados (2026-10-01). Piezas en mano no persistidas, orbe y antorcha nunca guardados, posición solo al entregar pieza. Plan en 5 fases; arrancar por piezas en mano + orbe + antorcha.
 
 ## Historial
+
+### 2027-01
+
+- **2027-01-02** — Videos nuevos de agacharse y saltar en el Tutorial A, grabados por Josue. Falta verlos en los paneles dentro del juego.
 
 ### 2026-12
 
