@@ -50,6 +50,10 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Historial
 
+### 2027-01
+
+- **2027-01-01** — Textos en inglés corregidos en las cuatro imágenes del final (`Story_Final__01_01` a `Story_Final__04_01`, las que muestra `WBP_LevelCredits`). Los dibujos no cambian, y los ajustes de las texturas tampoco. Verificado en un proceso nuevo: los píxeles coinciden con los PNG de origen y las cuatro imágenes se ven bien dentro del widget. Falta ver el final completo jugando.
+
 ### 2026-12
 
 - **2026-12-31** — Azul del menú en los textos resaltados. El estilo `Highlight` de `DT_RichTextStyleSettings` pasa de turquesa a cian claro (#A8F1FF) con borde azul, como la opción elegida en `WBP_ButtonMenu`. Se aplica a los diálogos y a los paneles de ayuda. La fuente, el tamaño y el estilo `Default` no cambian. El icono de flecha de los paneles sigue turquesa porque es una imagen.
