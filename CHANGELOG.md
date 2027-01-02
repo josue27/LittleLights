@@ -50,6 +50,10 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Historial
 
+### 2027-01
+
+- **2027-01-01** — Flecha de los paneles de ayuda en el azul del menú. El tinte de la fila `ArrowUp` de `DT_TextImgRows` pasa de turquesa a #A8F1FF, el mismo color del texto resaltado. La textura `ArrowWhite` y el tamaño no cambian.
+
 ### 2026-12
 
 - **2026-12-31** — Azul del menú en los textos resaltados. El estilo `Highlight` de `DT_RichTextStyleSettings` pasa de turquesa a cian claro (#A8F1FF) con borde azul, como la opción elegida en `WBP_ButtonMenu`. Se aplica a los diálogos y a los paneles de ayuda. La fuente, el tamaño y el estilo `Default` no cambian. El icono de flecha de los paneles sigue turquesa porque es una imagen.
