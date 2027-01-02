@@ -10,10 +10,11 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ## Estado actual
 
-Última actualización: 2026-12-31
+Última actualización: 2027-01-02
 
 ### Reciente
 
+- Videos nuevos en los paneles de agacharse y saltar del Tutorial A, sin textos de depuración. Sustituyen el contenido de `Content/Movies/CrouchUnderTut_Vid.mp4` y `JumpOverTut_Vid.mp4` con el mismo nombre, así que `WBP_TutorialPanel` no cambia. Los videos deben vivir en `Content/Movies` para entrar en la build empaquetada.
 - Ventana de opciones con el aspecto "Runa" del menú principal, la misma desde el menú y desde pausa.
 - Pantalla de carga en todos los cambios de mapa (`ULLLoadingScreenSubsystem`): el nivel no arranca hasta que sus subniveles iniciales están cargados y visibles.
 - Fix del foco en los menús: con Settings abierto, las flechas y Enter ya no mueven el menú principal ni el de pausa que quedan detrás, y un clic en una zona vacía del menú principal ya no quita la selección.
@@ -52,6 +53,7 @@ Bitácora del proyecto LittleLights. Registra el estado actual del desarrollo y 
 
 ### 2027-01
 
+- **2027-01-02** — Videos nuevos de agacharse y saltar en el Tutorial A, grabados por Josue. Falta verlos en los paneles dentro del juego.
 - **2027-01-01** — Textos en inglés corregidos en las cuatro imágenes del final (`Story_Final__01_01` a `Story_Final__04_01`, las que muestra `WBP_LevelCredits`). Los dibujos no cambian, y los ajustes de las texturas tampoco. Verificado en un proceso nuevo: los píxeles coinciden con los PNG de origen y las cuatro imágenes se ven bien dentro del widget. Falta ver el final completo jugando.
 - **2027-01-01** — Flecha de los paneles de ayuda en el azul del menú. El tinte de la fila `ArrowUp` de `DT_TextImgRows` pasa de turquesa a #A8F1FF, el mismo color del texto resaltado. La textura `ArrowWhite` y el tamaño no cambian.
 
